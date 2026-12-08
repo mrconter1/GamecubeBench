@@ -85,6 +85,16 @@ def render(height, pressed=None, time_left_s=None, extra="Q / E  =  strafe (L + 
         m, sec = divmod(max(0, int(time_left_s)), 60)
         text(W / 2, 26, f"TIME LEFT  {m}:{sec:02d}", 28, KEY_BG, outline=True)
 
+    # light border around the controller silhouette (shoulders + body), drawn first
+    e = 7
+    for x1, x2 in ((92, 250), (390, 548)):
+        d.rounded_rectangle(box(x1 - e, 62 - e, x2 + e, 128 + e), radius=(26 + e) * s, fill=BORDER)
+    for cx, cy in ((182, 300), (458, 300)):
+        d.ellipse(box(cx - 92 - e, cy - 104 - e, cx + 92 + e, cy + 104 + e), fill=BORDER)
+    d.rounded_rectangle(box(80 - e, 104 - e, 560 + e, 300 + e), radius=(92 + e) * s, fill=BORDER)
+    for x1, x2 in ((92, 250), (390, 548)):
+        d.rounded_rectangle(box(x1, 62, x2, 128), radius=26 * s, fill=BODY_EDGE)
+
     # shoulders (behind the body)
     for name, x1, x2 in (("L", 92, 250), ("R", 390, 548)):
         d.rounded_rectangle(box(x1, 62, x2, 128), radius=26 * s, fill=lit(GREY, name),
@@ -169,8 +179,6 @@ def render(height, pressed=None, time_left_s=None, extra="Q / E  =  strafe (L + 
 
     if extra:
         text(W / 2, H - 22, extra, 20, WHITE, outline=True)
-    # frame around the whole overlay (the background itself is see-through)
-    d.rounded_rectangle(box(4, 4, W - 4, H - 4), radius=18 * s, outline=BORDER, width=int(4 * s))
 
     return img.resize((int(W * height / H), int(height)), Image.LANCZOS)
 
@@ -179,7 +187,7 @@ class Overlay:
     """Click-through, never-focused window drawing the controller. Call
     update(pressed, time_left_s) from any thread."""
 
-    def __init__(self, area, height_frac=0.30, margin=16):
+    def __init__(self, area, height_frac=0.36, margin=16):
         x, y, w, h = area
         self.height = int(h * height_frac)
         self.width = int(self.height * W / H)
@@ -200,7 +208,7 @@ class Overlay:
         root = tk.Tk()
         root.overrideredirect(True)
         root.attributes("-topmost", True)
-        root.attributes("-alpha", 0.85)
+        root.attributes("-alpha", 0.7)
         root.attributes("-transparentcolor", "#%02x%02x%02x" % BG)
         root.geometry(f"{self.width}x{self.height}+{self.pos[0]}+{self.pos[1]}")
         label = tk.Label(root, bd=0, bg="#%02x%02x%02x" % BG)
