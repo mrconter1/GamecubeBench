@@ -51,6 +51,10 @@ def prepare_user_dir(screen="laptop"):
     if not os.path.exists(ini):
         with open(ini, "w", encoding="utf-8") as f:
             f.write(DOLPHIN_INI)
+    # No Dolphin hotkeys at all: by default Escape stops the game (and closes it
+    # in batch mode), F1-F8 load/save states. An empty profile disables them.
+    with open(os.path.join(cfg, "Hotkeys.ini"), "w", encoding="utf-8") as f:
+        f.write("[Hotkeys1]\nDevice = DInput/0/Keyboard Mouse\n")
     area = window.work_area(screen)  # render window opens filling that screen
     if area:
         x, y, w, h = area
