@@ -22,7 +22,7 @@ sys.path.insert(0, HERE)
 import protocol  # noqa: E402
 import window  # noqa: E402
 from progress import Progress, load_suite  # noqa: E402
-from run import DOLPHIN, USER_DIR, Link, frame_to_png, prepare_user_dir  # noqa: E402
+from run import DOLPHIN, USER_DIR, Link, apply_controls, frame_to_png, prepare_user_dir, set_ini  # noqa: E402
 
 CTL_PORT = protocol.PORT + 1
 
@@ -32,17 +32,31 @@ def main():
     ap.add_argument("--game", required=True)
     ap.add_argument("--config", default=None, help="suite JSON (room tracker + route)")
     ap.add_argument("--out", default=os.path.join(ROOT, "runs", "dev"))
+    ap.add_argument("--human", action="store_true", help="a person plays; the bridge never touches the pad")
+    ap.add_argument("--controls", choices=["pc", "keep"], default="keep")
+    ap.add_argument("--screen", choices=["laptop", "middle"], default="laptop")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
 
-    prepare_user_dir()
+    prepare_user_dir(args.screen)
+    if args.controls == "pc":
+        apply_controls(os.path.join(HERE, "controls", "pc_gcpad.ini"))
+        set_ini(os.path.join(USER_DIR, "Config", "Dolphin.ini"), "Interface", "CursorVisibility", "0")
     env = dict(os.environ, RTGB_HARNESS_DIR=HERE, RTGB_RUN_DIR=args.out, RTGB_DEV="1")
+    if args.human:
+        env["RTGB_HUMAN"] = "1"
     if args.config:
         env["RTGB_GAME_CONFIG"] = os.path.abspath(args.config)
     env.pop("OPENROUTER_API_KEY", None)
     proc = subprocess.Popen([DOLPHIN, "-u", USER_DIR, "-b", "-e", os.path.abspath(args.game),
                              "--script", os.path.join(HERE, "dolphin_bridge.py")], env=env)
-    window.start_placing(proc.pid)  # laptop screen, no focus
+    window.start_placing(proc.pid, args.screen, maximize=args.screen == "middle",
+                         front=args.screen == "middle")
+    if args.controls == "pc":
+        import pad_overlay
+        area = window.work_area(args.screen)
+        if area:
+            pad_overlay.Overlay(area)
     link = Link(protocol.PORT)
     link.wait_for("hello", timeout_s=30)
     events_log = open(os.path.join(args.out, "events.jsonl"), "a", encoding="utf-8")

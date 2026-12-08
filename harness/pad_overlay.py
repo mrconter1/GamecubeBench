@@ -16,7 +16,8 @@ from PIL import Image, ImageDraw, ImageFont
 W, H = 640, 470          # design space; everything below is in these units
 SS = 3                   # supersampling factor
 
-BG = (18, 18, 24)
+BG = (4, 4, 8)            # see-through key colour in the overlay window
+BORDER = (205, 205, 220)
 BODY = (88, 76, 160)     # GameCube indigo
 BODY_EDGE = (58, 49, 112)
 DARK = (40, 36, 70)
@@ -68,8 +69,9 @@ def render(height, pressed=None, time_left_s=None, extra="Q / E  =  strafe (L + 
         if on(k):
             circle(x, y, r + 7, None, GLOW, 5)
 
-    def text(x, y, t, size, fill=WHITE, bold=True):
-        d.text(P(x, y), t, font=_font(int(size * s), bold), fill=fill, anchor="mm")
+    def text(x, y, t, size, fill=WHITE, bold=True, outline=False):
+        d.text(P(x, y), t, font=_font(int(size * s), bold), fill=fill, anchor="mm",
+               stroke_width=int(3 * s) if outline else 0, stroke_fill=(10, 10, 14))
 
     def key(x, y, t, size=22):
         f = _font(int(size * s))
@@ -81,7 +83,7 @@ def render(height, pressed=None, time_left_s=None, extra="Q / E  =  strafe (L + 
     # timer
     if time_left_s is not None:
         m, sec = divmod(max(0, int(time_left_s)), 60)
-        text(W / 2, 26, f"TIME LEFT  {m}:{sec:02d}", 28, KEY_BG)
+        text(W / 2, 26, f"TIME LEFT  {m}:{sec:02d}", 28, KEY_BG, outline=True)
 
     # shoulders (behind the body)
     for name, x1, x2 in (("L", 92, 250), ("R", 390, 548)):
@@ -166,7 +168,9 @@ def render(height, pressed=None, time_left_s=None, extra="Q / E  =  strafe (L + 
     key(cx - 54, cy, "4", 18)
 
     if extra:
-        text(W / 2, H - 22, extra, 20, GREY, bold=False)
+        text(W / 2, H - 22, extra, 20, WHITE, outline=True)
+    # frame around the whole overlay (the background itself is see-through)
+    d.rounded_rectangle(box(4, 4, W - 4, H - 4), radius=18 * s, outline=BORDER, width=int(4 * s))
 
     return img.resize((int(W * height / H), int(height)), Image.LANCZOS)
 
@@ -175,7 +179,7 @@ class Overlay:
     """Click-through, never-focused window drawing the controller. Call
     update(pressed, time_left_s) from any thread."""
 
-    def __init__(self, area, height_frac=0.22, margin=16):
+    def __init__(self, area, height_frac=0.30, margin=16):
         x, y, w, h = area
         self.height = int(h * height_frac)
         self.width = int(self.height * W / H)
@@ -196,9 +200,10 @@ class Overlay:
         root = tk.Tk()
         root.overrideredirect(True)
         root.attributes("-topmost", True)
-        root.attributes("-alpha", 0.9)
+        root.attributes("-alpha", 0.85)
+        root.attributes("-transparentcolor", "#%02x%02x%02x" % BG)
         root.geometry(f"{self.width}x{self.height}+{self.pos[0]}+{self.pos[1]}")
-        label = tk.Label(root, bd=0, bg="black")
+        label = tk.Label(root, bd=0, bg="#%02x%02x%02x" % BG)
         label.pack()
         root.update_idletasks()
         hwnd = ctypes.windll.user32.GetParent(root.winfo_id())
