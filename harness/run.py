@@ -55,6 +55,14 @@ def prepare_user_dir(screen="laptop"):
     # in batch mode), F1-F8 load/save states. An empty profile disables them.
     with open(os.path.join(cfg, "Hotkeys.ini"), "w", encoding="utf-8") as f:
         f.write("[Hotkeys1]\nDevice = DInput/0/Keyboard Mouse\n")
+    # Per-game Dolphin settings kept in the repo (e.g. Spider-Man 2: dual core + GPU sync).
+    import shutil
+    gs = os.path.join(USER_DIR, "GameSettings")
+    os.makedirs(gs, exist_ok=True)
+    for f in os.listdir(os.path.join(HERE, "gamesettings")):
+        shutil.copy(os.path.join(HERE, "gamesettings", f), os.path.join(gs, f))
+    # Don't let Dolphin's error pop-ups ("Invalid read from ...") stop a game mid-run.
+    set_ini(ini, "Interface", "UsePanicHandlers", "False")
     # Start silent (Rasmus, 2026-12-08): volume 0. Raise it here to hear the game.
     for key, value in (("Backend", "Cubeb"), ("Volume", "0"), ("DSPThread", "True")):
         set_ini(ini, "DSP", key, value)
