@@ -181,8 +181,18 @@ def human_session(link, proc, run_dir, minutes, check_rooms):
     inputs_log = open(os.path.join(run_dir, "inputs.jsonl"), "w", encoding="utf-8")
     t0 = time.time()
     end = t0 + minutes * 60
-    next_shot, next_state, next_note = t0, t0 + 30, t0 + 60
+    link.send({"type": "timer", "seconds": minutes * 60})
     print(f"YOUR TURN: play for {minutes:g} minutes. Click the Dolphin window first.", flush=True)
+    try:
+        _human_loop(link, proc, run_dir, check_rooms, inputs_log, states, t0, end)
+    except (ConnectionError, OSError) as e:
+        print(f"game window closed ({e.__class__.__name__}); saving what was recorded", flush=True)
+    inputs_log.close()
+    print("TIME IS UP" if time.time() >= end else "SESSION ENDED EARLY", flush=True)
+
+
+def _human_loop(link, proc, run_dir, check_rooms, inputs_log, states, t0, end):
+    next_shot, next_state, next_note = t0, t0 + 30, t0 + 60
     while time.time() < end and proc.poll() is None:
         check_rooms()
         for h, _ in link.drain("input"):
@@ -204,8 +214,6 @@ def human_session(link, proc, run_dir, minutes, check_rooms):
             print(f"{(end - now) / 60:.0f} min left", flush=True)
             next_note += 60
         time.sleep(0.05)
-    inputs_log.close()
-    print("TIME IS UP", flush=True)
 
 
 def main():
@@ -355,7 +363,10 @@ def main():
                 "parse_error": answer.get("parse_error"), "raw": answer["raw"], "usage": answer.get("usage"),
             }) + "\n")
             log.flush()
-        check_rooms()
+        try:
+            check_rooms()
+        except (ConnectionError, OSError):
+            pass  # the game is already closed; keep what was logged
         if progress:
             summary = progress.summary()
             with open(os.path.join(run_dir, "progress.json"), "w", encoding="utf-8") as f:

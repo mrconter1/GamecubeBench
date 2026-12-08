@@ -100,6 +100,9 @@ class Bridge:
         kind = msg.get("type")
         if kind == "want_frame":
             self.want_frame = True
+        elif kind == "timer":  # human mode: countdown shown in the overlay
+            global TIMER_END_MS
+            TIMER_END_MS = self.now_ms() + msg["seconds"] * 1000
         elif kind == "actions":
             actions = msg.get("actions", [])
             if msg.get("relative"):  # scripted play: times are ms from now
@@ -203,7 +206,7 @@ class Bridge:
             if HUMAN:
                 self.record_input()
                 if OVERLAY:
-                    draw_overlay()
+                    draw_overlay(self.now_ms())
             else:
                 controller.set_gc_buttons(0, self.controller_state())
             if self.tracker and self.frame % 6 == 0:
@@ -299,16 +302,24 @@ HUMAN = os.environ.get("RTGB_HUMAN") == "1"  # a person plays; the bridge only r
 OVERLAY = [l for l in os.environ.get("RTGB_OVERLAY", "").split("|") if l]  # key help for the player
 
 
-def draw_overlay():
-    """Key bindings in the bottom-left corner, redrawn every frame."""
+TIMER_END_MS = None
+
+
+def draw_overlay(now_ms):
+    """Key bindings and the time left, bottom-left corner, redrawn every frame."""
+    lines = list(OVERLAY)
+    if TIMER_END_MS is not None:
+        left = max(0, int((TIMER_END_MS - now_ms) / 1000))
+        lines.insert(0, f"TIME LEFT  {left // 60}:{left % 60:02d}")
     w, h = gui.get_display_size()
     line_h, pad = 16, 8
-    box_w = 8 * max(len(l) for l in OVERLAY) + 2 * pad
-    box_h = line_h * len(OVERLAY) + 2 * pad
+    box_w = 8 * max(len(l) for l in lines) + 2 * pad
+    box_h = line_h * len(lines) + 2 * pad
     x0, y0 = 10, h - box_h - 10
     gui.draw_rect_filled((x0, y0), (x0 + box_w, y0 + box_h), 0xB0000000, 6)
-    for i, line in enumerate(OVERLAY):
-        gui.draw_text((x0 + pad, y0 + pad + i * line_h), 0xFFFFFFFF, line)
+    for i, line in enumerate(lines):
+        color = 0xFF40D0FF if line.startswith("TIME LEFT") else 0xFFFFFFFF  # ABGR: amber
+        gui.draw_text((x0 + pad, y0 + pad + i * line_h), color, line)
 
 
 def resolve(addr_spec):
