@@ -1,0 +1,9 @@
+.env
+emulator/dolphin/
+emulator/_download/
+games/*
+!games/README.md
+runs/
+__pycache__/
+*.pyc
+emulator/user/
