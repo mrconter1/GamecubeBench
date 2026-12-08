@@ -33,7 +33,7 @@ GLOW = (255, 255, 255)
 # PC key for each GameCube input (matches harness/controls/pc_gcpad.ini)
 KEYS = {"L": "K", "R": "Shift", "Z": "Tab", "Start": "Enter", "A": "J", "B": "Space",
         "X": "M", "Y": "N", "Up": "W", "Down": "S", "Left": "A", "Right": "D",
-        "C": "1 2 3 4", "DPad": "arrows"}
+        "C": "1 2 3 4", "DPad": "T F G H"}
 
 
 def _font(size, bold=True):
@@ -125,7 +125,10 @@ def render(height, pressed=None, time_left_s=None, extra="Q / E  =  strafe (L + 
     if any(pressed.get(k) is True for k in ("Up", "Down", "Left", "Right")):
         d.rounded_rectangle(box(cx - arm - 6, cy - arm - 6, cx + arm + 6, cy + arm + 6),
                             radius=10 * s, outline=GLOW, width=int(4 * s))
-    key(cx, cy + 56, KEYS["DPad"], 20)
+    key(cx, cy - 46, "T", 18)
+    key(cx, cy + 46, "G", 18)
+    key(cx - 48, cy, "F", 18)
+    key(cx + 48, cy, "H", 18)
 
     # Start
     ring(320, 190, 13, "Start")

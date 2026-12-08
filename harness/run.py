@@ -132,7 +132,7 @@ PC_KEYS = [  # every GameCube input = PC key, so in-game prompts ("press L") can
     "        (walk / turn; Q/E strafe)",
     "C-stick up/right/down/left = 1/2/3/4",
     "        (beams)",
-    "D-pad   up/down/left/right = arrows",
+    "D-pad   up/down/left/right = T/G/F/H",
     "        (visors)",
     "A     = J      fire",
     "B     = Space  jump",

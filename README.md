@@ -95,7 +95,7 @@ gets every room and event, every controller change (`inputs.jsonl`), a
 screenshot each second and a save state every 30 seconds. PC controls
 (keyboard only): W/S walk, A/D turn, Q/E strafe, J fire, K lock on,
 Space jump, Left Shift look around, M morph ball, N missile, Tab map,
-Enter pause, arrow keys visors, 1-4 beams (see `harness/controls/pc_gcpad.ini`).
+Enter pause, T/F/G/H visors (D-pad), 1-4 beams (see `harness/controls/pc_gcpad.ini`).
 
 ### Smoke test without a commercial game
 
