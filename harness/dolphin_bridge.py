@@ -249,8 +249,14 @@ class Bridge:
                     break
                 chars.append(chr(c) if 32 <= c < 127 else " ")
             text = " ".join("".join(chars).split())
+            stable_prev, self.pending_objective = getattr(self, "pending_objective", None), text
+            if text != stable_prev:
+                self.pending_objective = text
+                text = None  # wait one more read (half a second) for the HUD to finish typing
+            text = text or ""
             if (len(text) >= 8 and " " in text and text == text.upper()
-                    and re.fullmatch(r"[A-Z0-9 '!,.\-]+", text) and text != getattr(self, "last_objective", None)):
+                    and re.fullmatch(r"[A-Z0-9 '!,.\-]+", text) and text != getattr(self, "last_objective", None)
+                    and text == getattr(self, "pending_objective", None)):
                 self.last_objective = text
                 script = m.group(0).decode("latin1") + raw[m.end():m.end() + 8].split(b".")[0].decode("latin1")
                 log(f"objective '{text}' in {script} at {round(self.now_ms())} ms")

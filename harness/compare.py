@@ -13,7 +13,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
-from progress import Progress, load_suite  # noqa: E402
+from progress import Progress, drop_partial_objectives, load_suite  # noqa: E402
 from report import read_jsonl  # noqa: E402
 
 # Categorical slots in fixed order (light, dark); validated reference palette.
@@ -38,7 +38,8 @@ def load_run(run_dir):
     if not cfg.get("suite"):
         return None
     suite = load_suite(cfg["suite"])
-    scoring = read_jsonl(os.path.join(run_dir, "scoring.jsonl")) or read_jsonl(os.path.join(run_dir, "rooms.jsonl"))
+    scoring = drop_partial_objectives(
+        read_jsonl(os.path.join(run_dir, "scoring.jsonl")) or read_jsonl(os.path.join(run_dir, "rooms.jsonl")))
     turns = read_jsonl(os.path.join(run_dir, "turns.jsonl"))
     if not scoring:
         return None

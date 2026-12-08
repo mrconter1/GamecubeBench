@@ -17,6 +17,26 @@ def load_suite(path):
     return cfg
 
 
+# First words of real Simpsons objectives (HUD text), seen in human runs.
+OBJECTIVE_VERBS = {"DRIVE", "ENTER", "TALK", "GET", "COLLECT", "FIND", "RACE", "GO", "DESTROY", "FOLLOW",
+                   "CHASE", "CATCH", "LOSE", "GIVE", "TAKE", "RETURN", "BRING", "DELIVER", "HIT", "SMASH",
+                   "BEAT", "WIN", "ESCAPE", "GET", "PICK", "MEET", "HEAD", "STOP", "PROTECT", "EVADE",
+                   "TAIL", "JUMP", "KICK", "BUY", "USE", "RAM", "REACH", "WAIT", "LEAD", "DRIVE"}
+
+
+def drop_partial_objectives(messages):
+    """The HUD types long objectives in; a reading taken mid-typing is a strict
+    prefix of the next objective text. Drop those."""
+    out = []
+    for i, m in enumerate(messages):
+        if m.get("type") == "objective":
+            nxt = next((n for n in messages[i + 1:] if n.get("type") == "objective"), None)
+            if nxt and nxt["text"] != m["text"] and nxt["text"].startswith(m["text"])                     and nxt["frame_time_ms"] - m["frame_time_ms"] < 3000:
+                continue
+        out.append(m)
+    return out
+
+
 class Progress:
     """Points = route steps reached in order + named events reached.
 
@@ -87,6 +107,10 @@ class Progress:
         """Objective text (Simpsons): one point for each new objective shown in
         a mission script; the same text again in the same script does not count."""
         t = msg["frame_time_ms"] - self.start_ms
+        # Only instructions count: mission titles ("THE COLA CAPER") and
+        # "TASK COMPLETE!" are banners, not objectives.
+        if msg["text"].split(" ")[0] not in OBJECTIVE_VERBS:
+            return []
         key = (msg["script"], msg["text"])
         if key in self.objectives_seen:
             return []

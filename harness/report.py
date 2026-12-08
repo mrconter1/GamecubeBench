@@ -13,7 +13,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from progress import Progress, load_suite  # noqa: E402
+from progress import Progress, drop_partial_objectives, load_suite  # noqa: E402
 
 W, H, PAD_L, PAD_R, PAD_T, PAD_B = 880, 260, 56, 16, 14, 34
 
@@ -79,7 +79,8 @@ def build(run_dir, live=False):
     refresh = '<meta http-equiv="refresh" content="30">' if live else ""
     cfg = json.load(open(os.path.join(run_dir, "config.json"), encoding="utf-8"))
     turns = read_jsonl(os.path.join(run_dir, "turns.jsonl"))
-    scoring = read_jsonl(os.path.join(run_dir, "scoring.jsonl")) or read_jsonl(os.path.join(run_dir, "rooms.jsonl"))
+    scoring = drop_partial_objectives(
+        read_jsonl(os.path.join(run_dir, "scoring.jsonl")) or read_jsonl(os.path.join(run_dir, "rooms.jsonl")))
     suite = load_suite(cfg["suite"]) if cfg.get("suite") else None
 
     rooms = [m for m in scoring if m.get("type", "room") == "room"]
