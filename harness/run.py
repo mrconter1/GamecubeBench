@@ -23,6 +23,7 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 
 import protocol  # noqa: E402
+import window  # noqa: E402
 from model import Player, load_env  # noqa: E402
 from progress import Progress, load_suite  # noqa: E402
 
@@ -34,6 +35,7 @@ PermissionAsked = True
 Enabled = False
 [Interface]
 ConfirmStop = False
+LockCursor = True
 PauseOnFocusLost = False
 [AutoUpdate]
 UpdateTrack =
@@ -49,6 +51,12 @@ def prepare_user_dir():
     if not os.path.exists(ini):
         with open(ini, "w", encoding="utf-8") as f:
             f.write(DOLPHIN_INI)
+    area = window.laptop_work_area()  # render window opens filling the laptop screen
+    if area:
+        x, y, w, h = area
+        for key, value in (("RenderWindowXPos", x), ("RenderWindowYPos", y), ("RenderWindowWidth", w),
+                           ("RenderWindowHeight", h), ("RenderWindowAutoSize", "False")):
+            set_ini(ini, "Display", key, value)
 
 
 def frame_to_png(header, payload, scale):
@@ -117,6 +125,27 @@ class Link:
         got = [m for m in self.pending if m[0].get("type") == kind]
         self.pending = [m for m in self.pending if m[0].get("type") != kind]
         return got
+
+
+def set_ini(path, section, key, value):
+    """Set one key in an ini file, adding the section or key if missing."""
+    lines = open(path, encoding="utf-8").read().splitlines() if os.path.exists(path) else []
+    out, in_sec, done = [], False, False
+    for line in lines:
+        if line.startswith("["):
+            if in_sec and not done:
+                out.append(f"{key} = {value}")
+                done = True
+            in_sec = line.strip() == f"[{section}]"
+        elif in_sec and line.split("=")[0].strip() == key:
+            line, done = f"{key} = {value}", True
+        out.append(line)
+    if not done:
+        if not in_sec:
+            out.append(f"[{section}]")
+        out.append(f"{key} = {value}")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("\n".join(out) + "\n")
 
 
 def apply_controls(mapping_path):
@@ -225,6 +254,9 @@ def main():
     prepare_user_dir()
     if args.controls == "pc":
         apply_controls(os.path.join(HERE, "controls", "pc_gcpad.ini"))
+        set_ini(os.path.join(USER_DIR, "Config", "Dolphin.ini"), "Interface", "LockCursor", "True")
+        # Hide the pointer over the game (Dolphin ShowCursor enum: 0 = Never).
+        set_ini(os.path.join(USER_DIR, "Config", "Dolphin.ini"), "Interface", "CursorVisibility", "0")
     env = dict(os.environ, RTGB_HARNESS_DIR=HERE, RTGB_RUN_DIR=run_dir, RTGB_PORT=str(args.port))
     env.pop("OPENROUTER_API_KEY", None)  # the emulator has no business with the key
     if args.suite:
@@ -235,6 +267,7 @@ def main():
            "--script", os.path.join(HERE, "dolphin_bridge.py")]
     print("starting:", " ".join(cmd))
     proc = subprocess.Popen(cmd, env=env)
+    window.start_placing(proc.pid)  # laptop screen, no focus
 
     log = open(os.path.join(run_dir, "turns.jsonl"), "w", encoding="utf-8")
     try:

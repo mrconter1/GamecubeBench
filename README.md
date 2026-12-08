@@ -92,7 +92,7 @@ python harnessun.py --suite metroid-prime --human --controls pc     # 10 minute
 Same start position, same scoring. Nothing goes to a model; the run folder
 gets every room and event, every controller change (`inputs.jsonl`), a
 screenshot each second and a save state every 30 seconds. PC controls:
-W/S walk, A/D turn, left mouse fire, right mouse lock on, Space jump,
+W/S walk, mouse turns, A/D strafe, left mouse fire, right mouse lock on, Space jump,
 Left Shift free look, E morph ball, Q missile, Tab map, Enter pause,
 arrow keys visors, 1-4 beams (see `harness/controls/pc_gcpad.ini`).
 

@@ -20,6 +20,7 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 
 import protocol  # noqa: E402
+import window  # noqa: E402
 from progress import Progress, load_suite  # noqa: E402
 from run import DOLPHIN, USER_DIR, Link, frame_to_png, prepare_user_dir  # noqa: E402
 
@@ -41,6 +42,7 @@ def main():
     env.pop("OPENROUTER_API_KEY", None)
     proc = subprocess.Popen([DOLPHIN, "-u", USER_DIR, "-b", "-e", os.path.abspath(args.game),
                              "--script", os.path.join(HERE, "dolphin_bridge.py")], env=env)
+    window.start_placing(proc.pid)  # laptop screen, no focus
     link = Link(protocol.PORT)
     link.wait_for("hello", timeout_s=30)
     events_log = open(os.path.join(args.out, "events.jsonl"), "a", encoding="utf-8")
