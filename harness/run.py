@@ -123,12 +123,12 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--game", required=True, help="path to .iso/.rvz/.gcm/.dol")
     ap.add_argument("--model", default="google/gemini-3.8-flash")
-    ap.add_argument("--goal", default="Play the game and make as much progress as you can.")
+    ap.add_argument("--goal", default=None, help="defaults to the suite's goal")
     ap.add_argument("--minutes", type=float, default=5.0)
     ap.add_argument("--keep-images", type=int, default=4, help="screenshots kept in context")
     ap.add_argument("--scale", type=float, default=1.0, help="resize frames before sending")
     ap.add_argument("--reasoning", choices=["minimal", "low", "medium", "high"], default=None)
-    ap.add_argument("--max-tokens", type=int, default=800)
+    ap.add_argument("--max-tokens", type=int, default=2000)
     ap.add_argument("--save-frames", action="store_true")
     ap.add_argument("--port", type=int, default=protocol.PORT)
     ap.add_argument("--dolphin", default=DOLPHIN)
@@ -152,7 +152,8 @@ def main():
     with open(os.path.join(run_dir, "config.json"), "w", encoding="utf-8") as f:
         json.dump(vars(args) | {"game": game}, f, indent=2)
 
-    player = Player(args.model, args.goal, keep_images=args.keep_images,
+    goal = args.goal or (suite or {}).get("goal") or "Play the game and make as much progress as you can."
+    player = Player(args.model, goal, keep_images=args.keep_images,
                     max_tokens=args.max_tokens, reasoning=args.reasoning)
 
     prepare_user_dir()

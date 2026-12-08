@@ -87,6 +87,8 @@
     "Exterior Docking Hangar"
   ],
 
+  "goal": "You are Samus Aran in Metroid Prime, starting on the docking platform outside the Space Pirate frigate Orpheon. Make your way through the frigate as far as you can, room by room, through its doors. The first goal is to get through the first door into the next room. Doors open when you shoot them. Avoid dying.\n\nControls (as in the game manual): MAIN stick up/down walks forward/back, left/right turns. A fires the arm cannon (shoot doors to open them). B jumps. Hold L to lock on to a target and strafe. Hold R to look freely with the MAIN stick. X morphs into the Morph Ball. Y fires a missile (not available yet). Z opens the map. Start pauses. D-pad switches visors. The C stick switches beams.",
+
   "first_checkpoint": "Air Lock",
   "start_state": "runs/dev/states/mp_start.sav"
 }
