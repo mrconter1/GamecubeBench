@@ -244,6 +244,8 @@ def main():
     ap.add_argument("--max-tokens", type=int, default=2000)
     ap.add_argument("--save-frames", action="store_true")
     ap.add_argument("--port", type=int, default=protocol.PORT)
+    ap.add_argument("--instance", type=int, default=0,
+                    help="run several games at once: instance N gets its own port and Dolphin user folder")
     ap.add_argument("--dolphin", default=DOLPHIN)
     ap.add_argument("--suite", default=None, help="game config JSON (room tracker, route, start state)")
     ap.add_argument("--stop-at-first-checkpoint", action="store_true")
@@ -254,6 +256,14 @@ def main():
     ap.add_argument("--controls", choices=["pc", "keep"], default="keep",
                     help="pc: keyboard + mouse on GameCube port 1 (harness/controls/pc_gcpad.ini)")
     args = ap.parse_args()
+    if args.instance:
+        global USER_DIR
+        args.port = protocol.PORT + 10 * args.instance
+        base = USER_DIR
+        USER_DIR = os.path.join(ROOT, "emulator", f"user-{args.instance}")
+        if not os.path.exists(USER_DIR):
+            import shutil
+            shutil.copytree(os.path.join(base, "Config"), os.path.join(USER_DIR, "Config"))
     if args.suite and not os.path.exists(args.suite):
         matches = sorted(f for f in os.listdir(os.path.join(ROOT, "suites")) if f.startswith(args.suite))
         if not matches:
@@ -275,6 +285,13 @@ def main():
     if not os.path.exists(game):
         raise SystemExit(f"game not found: {game}")
 
+    for d in os.listdir(os.path.join(ROOT, "runs")):
+        rd = os.path.join(ROOT, "runs", d)
+        if (d.endswith(args.model.replace("/", "_")) and not args.human
+                and not os.path.exists(os.path.join(rd, "progress.json"))
+                and time.time() - os.path.getmtime(os.path.join(rd, "turns.jsonl") if os.path.exists(
+                    os.path.join(rd, "turns.jsonl")) else rd) < 120):
+            raise SystemExit(f"{args.model} is already running in runs/{d}; not starting a second one")
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     run_dir = os.path.join(ROOT, "runs", f"{stamp}-{args.model.replace('/', '_')}")
     os.makedirs(run_dir, exist_ok=True)
