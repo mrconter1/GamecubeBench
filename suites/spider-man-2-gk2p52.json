@@ -3,20 +3,56 @@
   "disc_id": "GK2P52",
   "game": "games/spider-man-2/Spider-Man 2 (Europe).rvz",
   "frame_ms": 20,
-  "source": "PAL 50 Hz, so the game clock is 20 ms per frame. Progress = one point per 10 Hero Points, plus one per hint/objective completed.",
-  "worlds": {},
-  "rooms": {},
-  "route": [],
+  "source": "PAL 50 Hz (20 ms frames). Progress = one point per new chapter, per hint/objective completed, and per 10 Hero Points.",
+  "worlds": {
+    "0x00000000": "New York"
+  },
+  "rooms": {
+    "0x00000001": "Chapter 1",
+    "0x00000002": "Chapter 2",
+    "0x00000003": "Chapter 3",
+    "0x00000004": "Chapter 4",
+    "0x00000005": "Chapter 5",
+    "0x00000006": "Chapter 6",
+    "0x00000007": "Chapter 7",
+    "0x00000008": "Chapter 8",
+    "0x00000009": "Chapter 9",
+    "0x0000000A": "Chapter 10",
+    "0x0000000B": "Chapter 11",
+    "0x0000000C": "Chapter 12",
+    "0x0000000D": "Chapter 13",
+    "0x0000000E": "Chapter 14",
+    "0x0000000F": "Chapter 15"
+  },
+  "route": [
+    "Chapter 1",
+    "Chapter 2",
+    "Chapter 3",
+    "Chapter 4",
+    "Chapter 5",
+    "Chapter 6",
+    "Chapter 7",
+    "Chapter 8",
+    "Chapter 9",
+    "Chapter 10",
+    "Chapter 11",
+    "Chapter 12",
+    "Chapter 13",
+    "Chapter 14",
+    "Chapter 15"
+  ],
   "events": [],
   "goal": "You are Spider-Man in Spider-Man 2, starting on a rooftop in New York. Follow the on-screen instructions and complete as many goals as you can. The game's prompts name GameCube buttons.",
   "start_state": "runs/dev/states/sm2_start.sav",
   "room_tracker": {
-    "comment": "counter_addr: Hero Points (u32). Found 2026-12-08 across 13 saves of a human run: 0,50,60,90,180,200; read 90 where the upgrade store showed 90. text_ptr_addr: pointer to the hint/objective text on screen (ASCII), same cell in all 13 saves, 9 different texts in 10 minutes.",
+    "comment": "counter_addr: Hero Points (u32). Found 2026-12-08 across 13 saves of a human run: 0,50,60,90,180,200; read 90 where the upgrade store showed 90. text_ptr_addr: pointer to the hint/objective text on screen (ASCII), same cell in all 13 saves, 9 different texts in 10 minutes. chapter_text_addr: 'CHAPTER n' text, same address in all 13 saves (1 -> 2 -> 3 in Rasmus's run).",
     "counter_addr": "0x8147C85C",
-    "text_ptr_addr": "0x8148C988"
+    "text_ptr_addr": "0x8148C988",
+    "chapter_text_addr": "0x814A0D10"
   },
   "counter": {
     "name": "Hero points",
     "unit": 10
-  }
+  },
+  "first_checkpoint": "Chapter 2"
 }

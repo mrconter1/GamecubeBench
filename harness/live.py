@@ -87,7 +87,7 @@ const GAMES={"metroid-prime":{title:"Metroid Prime, frigate: points over 10 minu
  "simpsons-hit-and-run":{title:"The Simpsons: Hit & Run: points over 10 minutes",
   desc:"One point per new mission, plus one per new objective shown on screen."},
  "spider-man-2":{title:"Spider-Man 2: points over 10 minutes",
-  desc:"One point per 10 Hero Points earned, plus one per hint or objective completed."}};
+  desc:"One point per new chapter, per hint or objective completed, and per 10 Hero Points earned."}};
 let tab=location.hash.slice(1)||null; if(!tab){try{tab=localStorage.getItem('rtgb-tab')}catch(e){}}
 function tabs(all){
   const keys=[...new Set(all.map(r=>r.suite_key))];

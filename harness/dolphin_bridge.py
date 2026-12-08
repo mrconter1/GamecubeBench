@@ -215,6 +215,8 @@ class Bridge:
                 self.track_counter()
             if self.tracker and "text_ptr_addr" in self.tracker and self.frame % 25 == 12:
                 self.track_text_ptr()
+            if self.tracker and "chapter_text_addr" in self.tracker and self.frame % 25 == 6:
+                self.track_chapter()
             if self.tracker and self.frame % 6 == 0 and "counter_addr" not in self.tracker:
                 if "script_path_addr" in self.tracker:
                     if self.frame % 30 == 0:
@@ -253,6 +255,23 @@ class Bridge:
             log(f"objective '{text}' at {round(self.now_ms())} ms")
             self.send({"type": "objective", "level": 0, "mission": 0, "script": "text",
                        "text": text, "frame_time_ms": round(self.now_ms()), "frame": self.frame})
+
+    def track_chapter(self):
+        """Scoring only. "CHAPTER n" text in memory (Spider-Man 2): report a new
+        chapter as a "room" (world 0, room = chapter number)."""
+        a = self.tracker["chapter_text_addr"]
+        raw = bytes(memory.read_u8(a + k) for k in range(16))
+        if not raw.startswith(b"CHAPTER "):
+            return
+        digits = raw[8:].split(b"\x00")[0].strip()
+        if not digits.isdigit():
+            return
+        ch = int(digits)
+        if ch != self.last_room:
+            self.last_room = ch
+            log(f"chapter {ch} at {round(self.now_ms())} ms")
+            self.send({"type": "room", "world_id": "0x00000000", "room_id": f"{ch:#010x}", "area_index": ch,
+                       "frame_time_ms": round(self.now_ms()), "frame": self.frame})
 
     def track_counter(self):
         """Scoring only. A score counter in memory (Spider-Man 2: Hero Points);
