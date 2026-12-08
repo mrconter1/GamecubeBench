@@ -55,6 +55,8 @@ class Progress:
         self.counter_value = None
         # Simpsons: only instruction-like texts count and names get the mission; other games take any text
         self.objective_verbs = suite.get("objective_filter", "") == "verbs"
+        # Spider-Man 2: its hint text cycles through tips on a timer, so it is not progress
+        self.objectives_off = suite.get("objective_filter", "") == "off"
         self.first = suite.get("first_checkpoint")
         self.start_ms = start_ms
         self.step = 0
@@ -114,6 +116,8 @@ class Progress:
         t = msg["frame_time_ms"] - self.start_ms
         # Only instructions count: mission titles ("THE COLA CAPER") and
         # "TASK COMPLETE!" are banners, not objectives.
+        if self.objectives_off:
+            return []
         if self.objective_verbs and msg["text"].split(" ")[0] not in OBJECTIVE_VERBS:
             return []
         if "ERROR TEXT" in msg["text"]:
