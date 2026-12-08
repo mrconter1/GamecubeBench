@@ -1,4 +1,5 @@
-"""Route progress from the bridge's "room" messages (scoring side only)."""
+"""Route and event progress from the bridge's "room" and "entities" messages
+(scoring side only)."""
 
 import json
 
@@ -8,45 +9,83 @@ def load_suite(path):
         cfg = json.load(f)
     cfg["_rooms"] = {int(k, 16): v for k, v in cfg.get("rooms", {}).items()}
     cfg["_worlds"] = {int(k, 16): v for k, v in cfg.get("worlds", {}).items()}
+    cfg["_events"] = {int(e["eid"], 16): e for e in cfg.get("events", [])}
     return cfg
 
 
 class Progress:
-    """A room counts only when it is the next one on the route, so wandering
-    back neither adds nor removes progress."""
+    """Points = route steps reached in order + named events reached.
+
+    A room only counts when it is the next one on the route, so wandering
+    back neither adds nor removes progress. Each event counts once."""
 
     def __init__(self, suite, start_ms=0):
         self.route = suite.get("route", [])
         self.rooms = suite["_rooms"]
         self.worlds = suite["_worlds"]
+        self.events = suite["_events"]
         self.first = suite.get("first_checkpoint")
         self.start_ms = start_ms
-        self.step = 0          # index of the furthest route entry reached
+        self.step = 0
         self.started = False
         self.first_reached_ms = None
+        self.events_done = []
         self.visits = []
+        self.timeline = [(0, 0, "start")]  # (t_ms, points, label)
+
+    @property
+    def points(self):
+        return self.step + len(self.events_done)
+
+    @property
+    def max_points(self):
+        return len(self.route) - 1 + len(self.events)
+
+    def _point(self, t, label):
+        self.timeline.append((t, self.points, label))
+        return f"{t / 1000:7.1f} s  +1 point ({self.points}): {label}"
 
     def on_room(self, msg):
-        """Returns a list of human-readable events for this room change."""
         room = self.rooms.get(int(msg["room_id"], 16), f"unknown {msg['room_id']}")
         world = self.worlds.get(int(msg["world_id"], 16), f"unknown {msg['world_id']}")
         t = msg["frame_time_ms"] - self.start_ms
         self.visits.append({"t_ms": t, "world": world, "room": room})
-        events = [f"{t / 1000:7.1f} s  room: {room} ({world})"]
+        lines = [f"{t / 1000:7.1f} s  room: {room} ({world})"]
         if not self.started:
             if self.route and room == self.route[0]:
                 self.started = True
-            return events
+            return lines
         if self.step + 1 < len(self.route) and room == self.route[self.step + 1]:
             self.step += 1
-            events.append(f"{t / 1000:7.1f} s  progress {self.step}/{len(self.route) - 1}: {room}")
+            lines.append(self._point(t, f"room {self.step}: {room}"))
             if room == self.first and self.first_reached_ms is None:
                 self.first_reached_ms = t
-                events.append(f"{t / 1000:7.1f} s  FIRST CHECKPOINT reached: {room}")
-        return events
+                lines.append(f"{t / 1000:7.1f} s  FIRST CHECKPOINT reached: {room}")
+        return lines
+
+    def on_entities(self, msg):
+        t = msg["frame_time_ms"] - self.start_ms
+        lines = []
+        done = {e["eid"] for e in self.events_done}
+        for eid, _before, after in msg["changes"]:
+            ev = self.events.get(eid)
+            if ev and ev["eid"] not in done and after == ev["active"]:
+                self.events_done.append({"t_ms": t, "eid": ev["eid"], "name": ev["name"]})
+                done.add(ev["eid"])
+                lines.append(self._point(t, ev["name"]))
+        return lines
+
+    def on_message(self, header):
+        if header.get("type") == "room":
+            return self.on_room(header)
+        if header.get("type") == "entities":
+            return self.on_entities(header)
+        return []
 
     def summary(self):
-        return {"route_steps": len(self.route) - 1, "progress": self.step,
+        return {"points": self.points, "max_points": self.max_points,
+                "route_steps": len(self.route) - 1, "progress": self.step,
                 "furthest_room": self.route[self.step] if self.route else None,
+                "events": self.events_done,
                 "first_checkpoint": self.first, "first_checkpoint_ms": self.first_reached_ms,
-                "visits": self.visits}
+                "timeline": self.timeline, "visits": self.visits}

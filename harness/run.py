@@ -124,7 +124,7 @@ def main():
     ap.add_argument("--game", required=True, help="path to .iso/.rvz/.gcm/.dol")
     ap.add_argument("--model", default="google/gemini-3.8-flash")
     ap.add_argument("--goal", default=None, help="defaults to the suite's goal")
-    ap.add_argument("--minutes", type=float, default=5.0)
+    ap.add_argument("--minutes", type=float, default=10.0)
     ap.add_argument("--keep-images", type=int, default=4, help="screenshots kept in context")
     ap.add_argument("--scale", type=float, default=1.0, help="resize frames before sending")
     ap.add_argument("--reasoning", choices=["minimal", "low", "medium", "high"], default=None)
@@ -180,15 +180,16 @@ def main():
             start_ms = res["frame_time_ms"]
             print(f"start state loaded at game time {start_ms} ms")
         progress = Progress(suite, start_ms) if suite else None
-        rooms_log = open(os.path.join(run_dir, "rooms.jsonl"), "w", encoding="utf-8")
+        scoring_log = open(os.path.join(run_dir, "scoring.jsonl"), "w", encoding="utf-8")
 
         def check_rooms():
             if not progress:
                 return False
-            for h, _ in link.drain("room"):
-                rooms_log.write(json.dumps(h) + "\n")
-                rooms_log.flush()
-                for line in progress.on_room(h):
+            msgs = [h for h, _ in link.drain("room")] + [h for h, _ in link.drain("entities")]
+            for h in sorted(msgs, key=lambda m: m["frame"]):
+                scoring_log.write(json.dumps(h) + "\n")
+                scoring_log.flush()
+                for line in progress.on_message(h):
                     print(line)
             return args.stop_at_first_checkpoint and progress.first_reached_ms is not None
 
@@ -240,7 +241,8 @@ def main():
             summary = progress.summary()
             with open(os.path.join(run_dir, "progress.json"), "w", encoding="utf-8") as f:
                 json.dump(summary, f, indent=2)
-            print(f"progress {summary['progress']}/{summary['route_steps']}, furthest room: "
+            print(f"points {summary['points']}, rooms {summary['progress']}/{summary['route_steps']}, "
+                  f"events {len(summary['events'])}, furthest room: "
                   f"{summary['furthest_room']}, first checkpoint: {summary['first_checkpoint_ms']} ms")
     finally:
         log.close()

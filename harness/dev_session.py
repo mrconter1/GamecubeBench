@@ -48,10 +48,11 @@ def main():
 
     def rooms():
         out = []
-        for h, _ in link.drain("room"):
+        for h in sorted([m for m, _ in link.drain("room")] + [m for m, _ in link.drain("entities")],
+                        key=lambda m: m["frame"]):
             events_log.write(json.dumps(h) + "\n")
             events_log.flush()
-            lines = progress.on_room(h) if progress else [str(h)]
+            lines = progress.on_message(h) if progress else [str(h)]
             for line in lines:
                 print(line, flush=True)
             out += lines

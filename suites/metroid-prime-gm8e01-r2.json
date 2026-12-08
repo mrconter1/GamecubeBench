@@ -13,8 +13,18 @@
     "area_entry_stride": 8,
     "area_ptr_in_entry": 4,
     "current_area_offset": "0x68",
-    "room_id_offset": "0x84"
+    "room_id_offset": "0x84",
+    "object_list_ptr": "0x8045BA18",
+    "object_list_comment": "g_StateManager+0x810 -> CObjectList (all objects): 1024 entries of 8 bytes from +4, entity* first. Entity +0x0C editor id, byte +0x30 bit 0x80 = active."
   },
+
+  "events_comment": "In-room progress: each event counts once, when the object with this editor id reaches the given active state. Found by diffing the object list before and after, in a dev session on 2026-12-08.",
+  "events": [
+    {"name": "Hangar barrier node 1 shot", "eid": "0x04000025", "active": false},
+    {"name": "Hangar barrier node 2 shot", "eid": "0x0400002C", "active": false},
+    {"name": "Hangar barrier node 3 shot", "eid": "0x0400002D", "active": false},
+    {"name": "Hangar barrier node 4 shot", "eid": "0x0400002E", "active": false}
+  ],
 
   "worlds": {
     "0x158EFE17": "Frigate Orpheon"

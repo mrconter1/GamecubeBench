@@ -53,6 +53,7 @@ class Bridge:
         self.reader = protocol.Reader()
         self.tracker = load_tracker()
         self.last_room = None
+        self.entities = None  # editor id -> active flag, from the game's object list
         log(f"bridge started (dev={DEV}, room tracker={'on' if self.tracker else 'off'})")
 
     # ---- clock -------------------------------------------------------
@@ -202,6 +203,8 @@ class Bridge:
             controller.set_gc_buttons(0, self.controller_state())
             if self.tracker and self.frame % 6 == 0:
                 self.track_room()
+            if self.tracker and "object_list_ptr" in self.tracker and self.frame % 30 == 15:
+                self.track_entities()
             # This build refuses on_framedrawn(None), so the hook cannot be
             # removed again: register it once, on first need, and gate it
             # with want_frame.
@@ -235,6 +238,33 @@ class Bridge:
         log(f"room {room_id:#010x} (world {world_id:#010x}, area {idx}) at {round(self.now_ms())} ms")
         self.send({"type": "room", "world_id": f"{world_id:#010x}", "room_id": f"{room_id:#010x}",
                    "area_index": idx, "frame_time_ms": round(self.now_ms()), "frame": self.frame})
+
+    def track_entities(self):
+        """Scoring only. Every scripted object with an editor id: report when it
+        switches on/off, appears or disappears (a gate opening, a node shot)."""
+        t = self.tracker
+        ol = memory.read_u32(t["object_list_ptr"])
+        if not (0x80000000 <= ol < 0x81800000):
+            return
+        now = {}
+        for i in range(1024):
+            p = memory.read_u32(ol + 4 + 8 * i)
+            if 0x80000000 <= p < 0x81800000:
+                eid = memory.read_u32(p + 0xC)
+                if eid != 0xFFFFFFFF:
+                    now[eid] = bool(memory.read_u8(p + 0x30) & 0x80)
+        if self.entities is not None and len(now) > 0:
+            changes = []
+            for eid in now.keys() | self.entities.keys():
+                a, b = self.entities.get(eid), now.get(eid)
+                if a != b:
+                    changes.append([eid, a, b])
+            # A room load swaps hundreds of objects at once; only log real
+            # in-room changes, a room change is reported separately.
+            if changes and len(changes) < 60:
+                self.send({"type": "entities", "changes": changes,
+                           "frame_time_ms": round(self.now_ms()), "frame": self.frame})
+        self.entities = now
 
     def on_framedrawn(self, width, height, data):
         try:

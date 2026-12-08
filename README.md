@@ -80,7 +80,7 @@ pip install -r requirements.txt
 ## Run
 
 ```powershell
-python harness\run.py --game games\mygame.iso --model google/gemini-3.8-flash --goal "Finish the first level" --minutes 5
+python harness\run.py --game games\mygame.iso --model google/gemini-3.8-flash --suite suites\metroid-prime-gm8e01-r2.json   # 10 minutes by default
 ```
 
 ### Smoke test without a commercial game
