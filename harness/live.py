@@ -118,6 +118,11 @@ function draw(runs){
       s+=`<circle class="hit" cx="${X(t)}" cy="${Y(p)}" r="9" data-tip="${esc(r.label+': '+(t/60).toFixed(1)+' min, '+p+' pts, '+short(lab))}"/>`;
       s+=`<circle cx="${X(t)}" cy="${Y(p)}" r="4" fill="${c}" stroke="var(--card)" stroke-width="2"/>`;
     }
+    // name just above the end of its line (stacked upwards if another name is there)
+    let ly=Y(r.points)-12;
+    while(ends.some(e=>Math.abs(e-ly)<16)) ly-=16;
+    ends.push(ly);
+    s+=`<text class="lbl" x="${X(r.duration_s)-6}" y="${ly}" text-anchor="end" style="fill:${c}">${esc(r.label)}</text>`;
     // ball at the end of the line (where the run is now, or where it stopped)
     s+=`<circle cx="${X(r.duration_s)}" cy="${Y(r.points)}" r="7" fill="${c}" stroke="var(--card)" stroke-width="2.5"/>`;
   });
