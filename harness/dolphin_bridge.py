@@ -210,7 +210,11 @@ class Bridge:
             else:
                 controller.set_gc_buttons(0, self.controller_state())
             if self.tracker and self.frame % 6 == 0:
-                self.track_room()
+                if "script_path_addr" in self.tracker:
+                    if self.frame % 30 == 0:
+                        self.track_script()
+                else:
+                    self.track_room()
             if self.tracker and "object_list_ptr" in self.tracker and self.frame % 30 == 15:
                 self.track_entities()
             # This build refuses on_framedrawn(None), so the hook cannot be
@@ -221,6 +225,26 @@ class Bridge:
                 self.frame_hooked = True
         except Exception:
             log(traceback.format_exc())
+
+    def track_script(self):
+        """Scoring only. Games that name their current level/mission in a script
+        path (Simpsons: "missions/level01/m3l.mfk", backslashes in memory): read that text and
+        report a change as a "room" (world = level, room = level * 16 + mission)."""
+        import re
+        t = self.tracker
+        addr = t["script_path_addr"]
+        raw = bytes(memory.read_u8(addr + i) for i in range(t.get("script_path_len", 48)))
+        m = re.search(rb"level0(\d).m(\d)", raw)
+        if not m:
+            return
+        level, mission = int(m.group(1)), int(m.group(2))
+        key = (level, mission)
+        if key == self.last_room:
+            return
+        self.last_room = key
+        log(f"script level {level} mission {mission} at {round(self.now_ms())} ms")
+        self.send({"type": "room", "world_id": f"{level:#010x}", "room_id": f"{level * 16 + mission:#010x}",
+                   "area_index": mission, "frame_time_ms": round(self.now_ms()), "frame": self.frame})
 
     def track_room(self):
         """Scoring only: memory is read here, never shown to the model (rule 2).
