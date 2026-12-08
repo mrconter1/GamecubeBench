@@ -50,10 +50,10 @@ PAGE = r"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1a19;--card:#222221;--fg:#f0efec;--muted:#c3c2b7;--grid:#2e2e2c;--axis:#4a4a47;__DARK__}}
 :root[data-theme="dark"]{--bg:#1a1a19;--card:#222221;--fg:#f0efec;--muted:#c3c2b7;--grid:#2e2e2c;--axis:#4a4a47;__DARK__}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}
-main{max-width:1100px;margin:0 auto;padding:24px 16px;text-align:center}
+main{max-width:1160px;margin:0 auto;padding:24px 16px;text-align:center}
 h1{font-size:22px;margin:0 0 4px} .muted{color:var(--muted)}
 .wrap{display:flex;justify-content:center}
-svg{width:100%;max-width:1060px;height:auto;display:block;background:var(--card);border:1px solid var(--grid);border-radius:8px;margin-top:12px}
+svg{width:100%;max-width:1120px;height:auto;display:block;background:var(--card);border:1px solid var(--grid);border-radius:8px;margin-top:12px}
 .grid{stroke:var(--grid)} .axis{stroke:var(--axis)} .tick{fill:var(--muted);font-size:11px}
 .lbl{fill:var(--fg);font-size:12px;font-weight:600} .room{fill:var(--muted);font-size:10px}
 .hit{fill:transparent}
@@ -73,12 +73,12 @@ td,th{padding:5px 10px;border-bottom:1px solid var(--grid)}
 <p class="muted"><span class="live"></span>Live, updated every 2 s. <span id="desc"></span>
 Solid lines: human, dashed: models.</p>
 <div class="legend" id="legend"></div>
-<div class="wrap"><svg id="chart" viewBox="0 0 1060 470" role="img" aria-label="Points over time per run"></svg></div>
+<div class="wrap"><svg id="chart" viewBox="0 0 1120 470" role="img" aria-label="Points over time per run"></svg></div>
 <table id="table"></table>
 <p class="muted" id="stamp"></p>
 </main><div id="tip"></div>
 <script>
-const W=1060,L=300,R=230,T=16,B=40,XMAX=600;
+const W=1120,L=330,R=230,T=16,B=40,XMAX=600;
 let H=470;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const short=l=>l.replace(/^room \d+: /,'');
@@ -114,10 +114,12 @@ function draw(runs){
     d+=` H${X(r.duration_s)}`;
     s+=`<path d="${d}" fill="none" stroke="${c}" stroke-width="${r.human?3:2}" ${r.human?'':'stroke-dasharray="6 4"'}/>`;
     for(const [t,p,lab] of tl.slice(1)){
-      // room / event name just left of the point, skipping spots already taken
-      const x=X(t)-8, y=Y(p)+3;
+      // room / event name in the left margin, outside the chart, level with its step;
+      // a faint guide line runs from the name to the point
+      const x=L-10, y=Y(p)+3;
       if(!used.some(u=>Math.abs(u[1]-y)<10 && Math.abs(u[0]-x)<200)){
-        s+=`<text class="room" x="${x}" y="${y}" text-anchor="end">${esc(short(lab))}</text>`; used.push([x,y]);
+        s+=`<line x1="${L-6}" x2="${X(t)}" y1="${Y(p)}" y2="${Y(p)}" stroke="${c}" stroke-opacity=".18" stroke-dasharray="2 3"/>`;
+        s+=`<text class="room" x="${x}" y="${y}" text-anchor="end" style="fill:${c}">${esc(short(lab))}</text>`; used.push([x,y]);
       }
       s+=`<circle class="hit" cx="${X(t)}" cy="${Y(p)}" r="9" data-tip="${esc(r.label+': '+(t/60).toFixed(1)+' min, '+p+' pts, '+short(lab))}"/>`;
       s+=`<circle cx="${X(t)}" cy="${Y(p)}" r="4" fill="${c}" stroke="var(--card)" stroke-width="2"/>`;
@@ -126,7 +128,9 @@ function draw(runs){
     let ly=Y(r.points)-12;
     while(ends.some(e=>Math.abs(e-ly)<16)) ly-=16;
     ends.push(ly);
-    s+=`<text class="lbl" x="${X(r.duration_s)-6}" y="${ly}" text-anchor="end" style="fill:${c}">${esc(r.label)}</text>`;
+    // left of the ball, unless that would run into the margin labels: then to its right
+    const fitsLeft=X(r.duration_s)-6-r.label.length*6.8>L;
+    s+=`<text class="lbl" x="${X(r.duration_s)+(fitsLeft?-6:10)}" y="${ly}" text-anchor="${fitsLeft?'end':'start'}" style="fill:${c}">${esc(r.label)}</text>`;
     // ball at the end of the line (where the run is now, or where it stopped)
     s+=`<circle cx="${X(r.duration_s)}" cy="${Y(r.points)}" r="7" fill="${c}" stroke="var(--card)" stroke-width="2.5"/>`;
   });
