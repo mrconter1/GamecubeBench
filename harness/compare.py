@@ -23,6 +23,12 @@ SERIES = [("#2a78d6", "#3987e5"), ("#eb6834", "#d95926"), ("#1baf7a", "#199e70")
 
 W, H, L, R, T, B = 900, 380, 48, 210, 16, 40
 
+# Favicon: a rising step line on a dark tile (URL-encoded inline SVG).
+FAVICON = ("%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E"
+           "%3Crect width='32' height='32' rx='7' fill='%23222221'/%3E"
+           "%3Cpath d='M5 26H11V19H17V12H23V6H27' fill='none' stroke='%23eda100' stroke-width='3.5' "
+           "stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E")
+
 
 def load_run(run_dir):
     cfg_path = os.path.join(run_dir, "config.json")
@@ -60,6 +66,7 @@ def load_run(run_dir):
         "duration_s": duration_s,
         "cost": sum((t.get("usage") or {}).get("cost") or 0 for t in turns),
         "answers": sum(1 for t in turns if "ack" in t),
+        "running": not os.path.exists(os.path.join(run_dir, "progress.json")),
         "stopped": "STOPPED" in name or (cfg.get("human") and duration_s < cfg.get("minutes", 10) * 60 - 20),
     }
 
@@ -73,13 +80,14 @@ def label_of(run):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--min-minutes", type=float, default=2.0)
+    ap.add_argument("--live", action="store_true", help="reload every 20 s; include running runs")
     args = ap.parse_args()
     runs = []
     for d in sorted(os.listdir(os.path.join(ROOT, "runs"))):
         p = os.path.join(ROOT, "runs", d)
         if os.path.isdir(p) and "ABORTED" not in d:
             r = load_run(p)
-            if r and r["duration_s"] >= args.min_minutes * 60:
+            if r and (r["duration_s"] >= args.min_minutes * 60 or (args.live and r["running"])):
                 runs.append(r)
 
     max_pts = max([r["points"] for r in runs] + [4])
@@ -128,7 +136,7 @@ def main():
     def row(i, r):
         first = f"{r['first_ms'] / 1000:.0f} s" if r["first_ms"] is not None else "-"
         events = r["events"] if r["events_tracked"] else "not tracked"
-        length = f"{r['duration_s'] / 60:.1f} min" + (" (stopped)" if r["stopped"] else "")
+        length = f"{r['duration_s'] / 60:.1f} min" + (" (running)" if r["running"] else " (stopped)" if r["stopped"] else "")
         spend = "" if r["human"] else f"{r['answers']} / ${r['cost']:.2f}"
         return (f"<tr><td><i class='sw' style='background:var(--s{i})'></i>{html.escape(label_of(r))}</td>"
                 f"<td>{r['points']}</td><td>{r['rooms']}</td><td>{events}</td>"
@@ -139,7 +147,8 @@ def main():
     light_vars = ";".join(f"{n}:{l}" for n, l, _ in css_vars)
     dark_vars = ";".join(f"{n}:{d}" for n, _, d in css_vars)
     page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Run comparison</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">{'<meta http-equiv="refresh" content="20">' if args.live else ''}
+<link rel="icon" href="data:image/svg+xml,{FAVICON}"><title>Run comparison</title>
 <style>
 :root{{--bg:#fcfcfb;--card:#ffffff;--fg:#0b0b0b;--muted:#52514e;--grid:#e6e5e1;--axis:#bdbcb7;{light_vars}}}
 @media (prefers-color-scheme:dark){{:root:not([data-theme="light"]){{--bg:#1a1a19;--card:#222221;--fg:#f0efec;--muted:#c3c2b7;--grid:#2e2e2c;--axis:#4a4a47;{dark_vars}}}}}
