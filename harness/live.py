@@ -126,14 +126,16 @@ function draw(runs){
     }
     // ball at the end of the line (where the run is now, or where it stopped)
     s+=`<circle cx="${X(r.duration_s)}" cy="${Y(r.points)}" r="7" fill="${c}" stroke="var(--card)" stroke-width="2.5"/>`;
-    // its name to the right of the chart, at the ball's height; nudged up only if another name is there
-    const lx=W-R+34;  // every name in the right margin, running runs too
-    let ly=Y(r.points)+4;
-    while(ends.some(e=>Math.abs(e.y-ly)<14 && Math.abs(e.x-lx)<190)) ly-=14;
-    ends.push({x:lx,y:ly});
-    s+=`<text class="lbl" x="${lx}" y="${ly}" style="fill:${c}">${esc(r.label)}: ${r.points}${r.running?' ●':''}</text>`;
   });
   const ranked=runs.map((r,i)=>({r,i})).sort((a,b)=>b.r.points-a.r.points||a.r.duration_s-b.r.duration_s);
+  // names in the right margin, in score order top to bottom, each as close to its
+  // ball's height as possible: a name that would overlap the one above moves down
+  let prev=-1e9;
+  const placed=ranked.map(({r,i})=>{ const y=Math.max(Y(r.points)+4, prev+15); prev=y; return {r,i,y}; });
+  const overflow=Math.max(0, prev-(H-4)); // keep the last one inside the picture
+  placed.forEach(({r,i,y})=>{
+    s+=`<text class="lbl" x="${W-R+34}" y="${y-overflow}" style="fill:var(--s${i%8})">${esc(r.label)}: ${r.points}${r.running?' ●':''}</text>`;
+  });
   document.getElementById('chart').innerHTML=s;
   document.querySelectorAll('.hit').forEach(el=>{
     el.onmouseenter=()=>{tip.textContent=el.dataset.tip;tip.style.display='block'};
