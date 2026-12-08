@@ -59,7 +59,7 @@ td,th{padding:5px 10px;border-bottom:1px solid var(--grid)}
 @keyframes p{50%{opacity:.3}}
 </style></head><body><main>
 <h1>Metroid Prime, frigate: points over 10 minutes</h1>
-<p class="muted"><span class="live"></span>Live, updated every 2 s. One point per room reached in route order and per named event.
+<p class="muted"><span class="live"></span>Live, updated every 2 s. One point per room reached in route order, plus one for taking the hangar barrier down.
 Solid lines: human, dashed: models.</p>
 <div class="legend" id="legend"></div>
 <div class="wrap"><svg id="chart" viewBox="0 0 1060 470" role="img" aria-label="Points over time per run"></svg></div>
@@ -77,7 +77,7 @@ function draw(runs){
   for(let v=0;v<=ymax;v+=2) s+=`<line class="grid" x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="tick" x="${W-R+8}" y="${Y(v)+4}">${v}</text>`;
   for(let m=0;m<=10;m+=2) s+=`<text class="tick" x="${X(m*60)}" y="${H-B+18}" text-anchor="middle">${m} min</text>`;
   s+=`<line class="axis" x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}"/>`;
-  const used=[];
+  const used=[], ends=[];
   runs.forEach((r,i)=>{
     const c=`var(--s${i%8})`, tl=r.timeline;
     let d=`M${X(0)},${Y(0)}`;
@@ -93,7 +93,11 @@ function draw(runs){
       s+=`<circle class="hit" cx="${X(t)}" cy="${Y(p)}" r="9" data-tip="${esc(r.label+': '+(t/60).toFixed(1)+' min, '+p+' pts, '+short(lab))}"/>`;
       s+=`<circle cx="${X(t)}" cy="${Y(p)}" r="4" fill="${c}" stroke="var(--card)" stroke-width="2"/>`;
     }
-    s+=`<text class="lbl" x="${X(r.duration_s)+(r.duration_s>=XMAX-5?36:8)}" y="${Y(r.points)+4+(i%2?12:0)}" fill="${c}">${esc(r.label)}: ${r.points}${r.running?' ●':''}</text>`;
+    // run name at the right end of its line, in its colour; stacked upwards if taken
+    let ly=Y(r.points)-7;
+    while(ends.some(e=>Math.abs(e-ly)<15)) ly-=15;
+    ends.push(ly);
+    s+=`<text class="lbl" x="${X(r.duration_s)+(r.duration_s>=XMAX-5?36:8)}" y="${ly}" style="fill:${c}">${esc(r.label)}: ${r.points}${r.running?' ●':''}</text>`;
   });
   document.getElementById('chart').innerHTML=s;
   document.querySelectorAll('.hit').forEach(el=>{

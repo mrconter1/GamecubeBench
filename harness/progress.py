@@ -9,7 +9,11 @@ def load_suite(path):
         cfg = json.load(f)
     cfg["_rooms"] = {int(k, 16): v for k, v in cfg.get("rooms", {}).items()}
     cfg["_worlds"] = {int(k, 16): v for k, v in cfg.get("worlds", {}).items()}
-    cfg["_events"] = {int(e["eid"], 16): e for e in cfg.get("events", [])}
+    events = []
+    for e in cfg.get("events", []):
+        ids = e.get("all") or [e["eid"]]
+        events.append({"name": e["name"], "ids": {int(x, 16) for x in ids}, "active": e["active"]})
+    cfg["_events"] = events
     return cfg
 
 
@@ -24,6 +28,7 @@ class Progress:
         self.rooms = suite["_rooms"]
         self.worlds = suite["_worlds"]
         self.events = suite["_events"]
+        self.reached_ids = set()  # objects that have reached their event state
         self.first = suite.get("first_checkpoint")
         self.start_ms = start_ms
         self.step = 0
@@ -66,12 +71,14 @@ class Progress:
     def on_entities(self, msg):
         t = msg["frame_time_ms"] - self.start_ms
         lines = []
-        done = {e["eid"] for e in self.events_done}
         for eid, _before, after in msg["changes"]:
-            ev = self.events.get(eid)
-            if ev and ev["eid"] not in done and after == ev["active"]:
-                self.events_done.append({"t_ms": t, "eid": ev["eid"], "name": ev["name"]})
-                done.add(ev["eid"])
+            for ev in self.events:
+                if eid in ev["ids"] and after == ev["active"]:
+                    self.reached_ids.add(eid)
+        done = {e["name"] for e in self.events_done}
+        for ev in self.events:
+            if ev["name"] not in done and ev["ids"] <= self.reached_ids:
+                self.events_done.append({"t_ms": t, "name": ev["name"]})
                 lines.append(self._point(t, ev["name"]))
         return lines
 
