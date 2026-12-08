@@ -7,8 +7,7 @@
     "comment": "script_path_addr: text of the current mission script path; level and mission parsed from it.",
     "script_path_addr": "0x806B0F94",
     "script_path_len": 48,
-    "stage_addr": "0x806D25C8",
-    "stage_comment": "u32 stage number (1-based) inside the current mission script; found 2026-12-08 by comparing 9 saves of a human run with their screenshots (1,2 | 1,1 | 1,4,4 | 1,2)."
+    "stage_comment": "0x806D25C8 was tried as the stage counter and is WRONG: it flips between 1 and 2 (run 20261208-152404). Stage scoring is off until the real counter is found."
   },
   "worlds": {
     "0x00000001": "Level 1",
