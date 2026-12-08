@@ -238,6 +238,16 @@ class Bridge:
         if not m:
             return
         level, mission = int(m.group(1)), int(m.group(2))
+        if "stage_addr" in t:
+            # The stage counter (1-based within the current mission script).
+            stage = memory.read_u32(t["stage_addr"])
+            script = m.group(0).decode("latin1") + raw[m.end():m.end() + 8].split(b".")[0].decode("latin1")
+            skey = (script, stage)
+            if skey != getattr(self, "last_stage", None) and 0 < stage < 64:
+                self.last_stage = skey
+                log(f"stage {stage} in {script} at {round(self.now_ms())} ms")
+                self.send({"type": "stage", "level": level, "mission": mission, "script": script,
+                           "stage": stage, "frame_time_ms": round(self.now_ms()), "frame": self.frame})
         key = (level, mission)
         if key == self.last_room:
             return

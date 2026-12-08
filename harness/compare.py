@@ -56,7 +56,7 @@ def load_run(run_dir):
         ends += names
     duration_s = (max(ends) - start) / 1000 if ends else 0
     name = os.path.basename(run_dir)
-    events_tracked = any(m.get("type") == "entities" for m in scoring)
+    events_tracked = any(m.get("type") in ("entities", "stage") for m in scoring)
     return {
         "dir": name, "model": cfg.get("model"), "human": bool(cfg.get("human")),
         "timeline": [(t / 1000, p, label) for t, p, label in prog.timeline],

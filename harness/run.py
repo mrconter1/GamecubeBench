@@ -347,7 +347,8 @@ def main():
         def check_rooms():
             if not progress:
                 return False
-            msgs = [h for h, _ in link.drain("room")] + [h for h, _ in link.drain("entities")]
+            msgs = ([h for h, _ in link.drain("room")] + [h for h, _ in link.drain("entities")]
+                    + [h for h, _ in link.drain("stage")])
             for h in sorted(msgs, key=lambda m: m["frame"]):
                 scoring_log.write(json.dumps(h) + "\n")
                 scoring_log.flush()
