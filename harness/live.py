@@ -93,6 +93,8 @@ function draw(runs){
       s+=`<circle class="hit" cx="${X(t)}" cy="${Y(p)}" r="9" data-tip="${esc(r.label+': '+(t/60).toFixed(1)+' min, '+p+' pts, '+short(lab))}"/>`;
       s+=`<circle cx="${X(t)}" cy="${Y(p)}" r="4" fill="${c}" stroke="var(--card)" stroke-width="2"/>`;
     }
+    // ball at the end of the line (where the run is now, or where it stopped)
+    s+=`<circle cx="${X(r.duration_s)}" cy="${Y(r.points)}" r="7" fill="${c}" stroke="var(--card)" stroke-width="2.5"/>`;
     // run name in the right margin, level with its line, in its colour; stacked upwards if taken
     let ly=Y(r.points)-7;
     while(ends.some(e=>Math.abs(e-ly)<15)) ly-=15;
