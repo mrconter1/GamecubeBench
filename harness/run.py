@@ -300,7 +300,9 @@ def main():
            "--script", os.path.join(HERE, "dolphin_bridge.py")]
     print("starting:", " ".join(cmd))
     proc = subprocess.Popen(cmd, env=env)
-    window.start_placing(proc.pid, args.screen, maximize=args.screen == "middle")  # no focus
+    # laptop: in the background, no focus; middle: maximized and in front, for playing
+    window.start_placing(proc.pid, args.screen, maximize=args.screen == "middle",
+                         front=args.screen == "middle")
 
     log = open(os.path.join(run_dir, "turns.jsonl"), "w", encoding="utf-8")
     try:

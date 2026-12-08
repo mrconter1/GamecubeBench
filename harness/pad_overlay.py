@@ -172,7 +172,7 @@ class Overlay:
     """Click-through, never-focused window drawing the controller. Call
     update(pressed, time_left_s) from any thread."""
 
-    def __init__(self, area, height_frac=0.34, margin=16):
+    def __init__(self, area, height_frac=0.22, margin=16):
         x, y, w, h = area
         self.height = int(h * height_frac)
         self.width = int(self.height * W / H)

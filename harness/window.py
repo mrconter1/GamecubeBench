@@ -109,7 +109,7 @@ def _windows_of(pid):
     return hwnds
 
 
-def place(pid, previous_foreground, area, maximize=False, settle_s=12, timeout_s=60):
+def place(pid, previous_foreground, area, maximize=False, front=False, settle_s=12, timeout_s=60):
     """Move the process's windows onto a screen without activating them.
     For the first settle_s seconds after a window appears, keep correcting it
     (Dolphin resizes itself and grabs focus while it boots); after that, leave
@@ -134,12 +134,14 @@ def place(pid, previous_foreground, area, maximize=False, settle_s=12, timeout_s
             if maximize:
                 user32.ShowWindow(hwnd, SW_MAXIMIZE)  # maximizes on the screen it is on
         fg = user32.GetForegroundWindow()
-        if hwnds and previous_foreground and fg in hwnds:
+        if hwnds and front and fg not in hwnds:
+            _give_focus_back(hwnds[0])  # play mode: the game comes to the front
+        elif hwnds and not front and previous_foreground and fg in hwnds:
             _give_focus_back(previous_foreground)
         time.sleep(0.1)
 
 
-def _give_focus_back(hwnd):
+def _give_focus_back(hwnd):  # also used to bring a window to the front
     """SetForegroundWindow is refused for background processes unless the
     input queues are attached to the current foreground thread first."""
     fg = user32.GetForegroundWindow()
@@ -152,13 +154,13 @@ def _give_focus_back(hwnd):
         user32.AttachThreadInput(me, fg_thread, False)
 
 
-def start_placing(pid, screen="laptop", maximize=False):
+def start_placing(pid, screen="laptop", maximize=False, front=False):
     """Remember the current foreground window and place Dolphin in the background."""
     area = work_area(screen)
     if not area:
         print(f"{screen} screen not found; leaving the Dolphin window where it opens")
         return None
     prev = user32.GetForegroundWindow()
-    t = threading.Thread(target=place, args=(pid, prev, area, maximize), daemon=True)
+    t = threading.Thread(target=place, args=(pid, prev, area, maximize, front), daemon=True)
     t.start()
     return t
