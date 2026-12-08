@@ -86,15 +86,16 @@ python harness\run.py --game games\mygame.iso --model google/gemini-3.8-flash --
 ### Play it yourself (human baseline)
 
 ```powershell
-python harnessun.py --suite metroid-prime --human --controls pc     # 10 minutes
+python harness
+un.py --suite metroid-prime --human --controls pc     # 10 minutes
 ```
 
 Same start position, same scoring. Nothing goes to a model; the run folder
 gets every room and event, every controller change (`inputs.jsonl`), a
-screenshot each second and a save state every 30 seconds. PC controls:
-W/S walk, mouse turns, A/D strafe, left mouse fire, right mouse lock on, Space jump,
-Left Shift free look, E morph ball, Q missile, Tab map, Enter pause,
-arrow keys visors, 1-4 beams (see `harness/controls/pc_gcpad.ini`).
+screenshot each second and a save state every 30 seconds. PC controls
+(keyboard only): W/S walk, A/D turn, Q/E strafe, J fire, K lock on,
+Space jump, Left Shift look around, M morph ball, N missile, Tab map,
+Enter pause, arrow keys visors, 1-4 beams (see `harness/controls/pc_gcpad.ini`).
 
 ### Smoke test without a commercial game
 

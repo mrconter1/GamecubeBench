@@ -255,7 +255,7 @@ def main():
     if args.controls == "pc":
         apply_controls(os.path.join(HERE, "controls", "pc_gcpad.ini"))
         set_ini(os.path.join(USER_DIR, "Config", "Dolphin.ini"), "Interface", "LockCursor", "True")
-        # Hide the pointer over the game (Dolphin ShowCursor enum: 0 = Never).
+        # Keyboard-only controls: hide the pointer over the game (ShowCursor enum: 0 = Never).
         set_ini(os.path.join(USER_DIR, "Config", "Dolphin.ini"), "Interface", "CursorVisibility", "0")
     env = dict(os.environ, RTGB_HARNESS_DIR=HERE, RTGB_RUN_DIR=run_dir, RTGB_PORT=str(args.port))
     env.pop("OPENROUTER_API_KEY", None)  # the emulator has no business with the key
