@@ -127,18 +127,21 @@ class Link:
         return got
 
 
-PC_KEYS = [  # GameCube button = PC key, so in-game prompts ("press L") can be followed
-    "Stick    = W/S walk, A/D turn",
-    "A        = J      fire",
-    "B        = Space  jump",
-    "L        = K      lock on (Q/E strafe)",
-    "R        = Shift  look (+ WASD)",
-    "X        = M      morph ball",
-    "Y        = N      missile",
-    "Z        = Tab    map",
-    "START    = Enter  pause",
-    "D-pad    = arrows visors",
-    "C-stick  = 1-4    beams",
+PC_KEYS = [  # every GameCube input = PC key, so in-game prompts ("press L") can be followed
+    "Stick   up/down/left/right = W/S/A/D",
+    "        (walk / turn; Q/E strafe)",
+    "C-stick up/right/down/left = 1/2/3/4",
+    "        (beams)",
+    "D-pad   up/down/left/right = arrows",
+    "        (visors)",
+    "A     = J      fire",
+    "B     = Space  jump",
+    "X     = M      morph ball",
+    "Y     = N      missile",
+    "Z     = Tab    map",
+    "L     = K      lock on",
+    "R     = Shift  look (+ stick)",
+    "START = Enter  pause",
 ]
 
 
