@@ -206,7 +206,7 @@ class Bridge:
             if HUMAN:
                 self.record_input()
                 if OVERLAY:
-                    draw_overlay(self.now_ms())
+                    draw_overlay(self.now_ms(), getattr(self, "last_input", {}))
             else:
                 controller.set_gc_buttons(0, self.controller_state())
             if self.tracker and self.frame % 6 == 0:
@@ -305,21 +305,105 @@ OVERLAY = [l for l in os.environ.get("RTGB_OVERLAY", "").split("|") if l]  # key
 TIMER_END_MS = None
 
 
-def draw_overlay(now_ms):
-    """Key bindings and the time left, bottom-left corner, redrawn every frame."""
-    lines = list(OVERLAY)
+CHAR_W, CHAR_H = 10.5, 17  # Dolphin's ImGui font at this DPI, measured on a screenshot
+KEY = 0xFFFFC040  # amber: PC keys
+
+
+def _label(x, y, text, color=0xFFFFFFFF):
+    gui.draw_text((x - CHAR_W * len(text) / 2, y - CHAR_H / 2), color, text)
+
+
+def draw_overlay(now_ms, pressed):
+    """A GameCube controller in the bottom-left corner: the GameCube name on each
+    input, the PC key next to it in amber; pressed inputs light up.
+    Colours are 0xAARRGGBB. Redrawn every frame."""
+    S = 1.3
+    w, h = gui.get_display_size()
+    ox, oy = 10, h - 10 - 268 * S
+    P = lambda x, y: (ox + x * S, oy + y * S)
+    on = lambda k: bool(pressed.get(k))
+    lit = lambda base, k: 0xFFFFFFFF if on(k) else base
+    seg = 32
+
+    def circle(x, y, r, color):
+        gui.draw_circle_filled(P(x, y), r * S, color, seg)
+
+    def rect(x1, y1, x2, y2, color, rnd=0):
+        gui.draw_rect_filled(P(x1, y1), P(x2, y2), color, rnd * S)
+
+    def text(x, y, t, color=0xFFFFFFFF):
+        _label(*P(x, y), t, color)
+
+    rect(0, 0, 362, 268, 0xB0000000, 8)
     if TIMER_END_MS is not None:
         left = max(0, int((TIMER_END_MS - now_ms) / 1000))
-        lines.insert(0, f"TIME LEFT  {left // 60}:{left % 60:02d}")
-    w, h = gui.get_display_size()
-    line_h, pad = 16, 8
-    box_w = 8 * max(len(l) for l in lines) + 2 * pad
-    box_h = line_h * len(lines) + 2 * pad
-    x0, y0 = 10, h - box_h - 10
-    gui.draw_rect_filled((x0, y0), (x0 + box_w, y0 + box_h), 0xB0000000, 6)
-    for i, line in enumerate(lines):
-        color = 0xFF40D0FF if line.startswith("TIME LEFT") else 0xFFFFFFFF  # ABGR: amber
-        gui.draw_text((x0 + pad, y0 + pad + i * line_h), color, line)
+        text(181, 12, f"TIME LEFT  {left // 60}:{left % 60:02d}", KEY)
+
+    # shoulders and Z
+    rect(25, 30, 145, 52, lit(0xFF8A8A96, "L"), 8)
+    text(85, 41, "L", 0xFF000000)
+    text(85, 64, "K", KEY)
+    rect(217, 30, 337, 52, lit(0xFF8A8A96, "R"), 8)
+    text(277, 41, "R", 0xFF000000)
+    rect(240, 57, 314, 73, lit(0xFF7B5CD6, "Z"), 6)
+    text(255, 65, "Z")
+    text(337, 65, "Tab", KEY)
+    text(205, 41, "Shift", KEY)
+
+    # body and grips
+    body = 0xFF4A4A5E
+    rect(22, 80, 340, 188, body, 40)
+    circle(78, 192, 44, body)
+    circle(284, 192, 44, body)
+
+    # main stick (W/S walk, A/D turn)
+    sx, sy = pressed.get("StickX") or 0, pressed.get("StickY") or 0
+    circle(78, 122, 30, 0xFF2E2E3A)
+    circle(78 + 10 * sx, 122 - 10 * sy, 15, 0xFFB8B8C4)
+    text(78, 100, "W", KEY)
+    text(78, 145, "S", KEY)
+    text(54, 122, "A", KEY)
+    text(102, 122, "D", KEY)
+
+    # D-pad (arrow keys)
+    cx, cy = 128, 172
+    rect(cx - 7, cy - 21, cx + 7, cy + 21, 0xFF2E2E3A, 2)
+    rect(cx - 21, cy - 7, cx + 21, cy + 7, 0xFF2E2E3A, 2)
+    for k, (dx, dy) in {"Up": (0, -14), "Down": (0, 14), "Left": (-14, 0), "Right": (14, 0)}.items():
+        if on(k):
+            rect(cx + dx - 6, cy + dy - 6, cx + dx + 6, cy + dy + 6, 0xFFFFFFFF, 2)
+    text(cx, cy + 36, "arrows", KEY)
+
+    # Start
+    circle(181, 120, 8, lit(0xFFB8B8C4, "Start"))
+    text(181, 101, "START")
+    text(181, 140, "Enter", KEY)
+
+    # face buttons: GameCube letter inside, PC key outside
+    circle(282, 128, 19, lit(0xFF2FB35A, "A"))
+    text(282, 128, "A", 0xFF000000)
+    text(282, 160, "J", KEY)
+    circle(246, 150, 11, lit(0xFFD23B3B, "B"))
+    text(246, 150, "B")
+    text(212, 162, "Space", KEY)
+    circle(318, 112, 11, lit(0xFFC8C8D2, "X"))
+    text(318, 112, "X", 0xFF000000)
+    text(318, 134, "M", KEY)
+    circle(276, 96, 11, lit(0xFFC8C8D2, "Y"))
+    text(276, 96, "Y", 0xFF000000)
+    text(300, 90, "N", KEY)
+
+    # C-stick (1 up, 2 right, 3 down, 4 left)
+    cx2, cy2 = 236, 196
+    circle(cx2, cy2, 16, 0xFF2E2E3A)
+    circle(cx2 + 6 * (pressed.get("CStickX") or 0), cy2 - 6 * (pressed.get("CStickY") or 0), 10, 0xFFE8C21E)
+    text(cx2, cy2, "C", 0xFF000000)
+    text(cx2, cy2 - 26, "1", KEY)
+    text(cx2 + 26, cy2, "2", KEY)
+    text(cx2, cy2 + 26, "3", KEY)
+    text(cx2 - 26, cy2, "4", KEY)
+
+    text(181, 254, "Q/E strafe = L + stick", 0xFFD0D0D0)
 
 
 def resolve(addr_spec):

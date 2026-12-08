@@ -181,7 +181,7 @@ def apply_controls(mapping_path):
         f.write(section.rstrip() + "\n" + rest)
 
 
-def human_session(link, proc, run_dir, minutes, check_rooms):
+def human_session(link, proc, run_dir, minutes, check_rooms, overlay=None):
     """A person plays with their own controls. Records scoring events, every
     controller change, a screenshot each second and a save state every 30 s."""
     states = os.path.join(run_dir, "states")
@@ -192,20 +192,24 @@ def human_session(link, proc, run_dir, minutes, check_rooms):
     link.send({"type": "timer", "seconds": minutes * 60})
     print(f"YOUR TURN: play for {minutes:g} minutes. Click the Dolphin window first.", flush=True)
     try:
-        _human_loop(link, proc, run_dir, check_rooms, inputs_log, states, t0, end)
+        _human_loop(link, proc, run_dir, check_rooms, inputs_log, states, t0, end, overlay)
     except (ConnectionError, OSError) as e:
         print(f"game window closed ({e.__class__.__name__}); saving what was recorded", flush=True)
     inputs_log.close()
     print("TIME IS UP" if time.time() >= end else "SESSION ENDED EARLY", flush=True)
 
 
-def _human_loop(link, proc, run_dir, check_rooms, inputs_log, states, t0, end):
+def _human_loop(link, proc, run_dir, check_rooms, inputs_log, states, t0, end, overlay=None):
     next_shot, next_state, next_note = t0, t0 + 30, t0 + 60
+    pressed = {}
     while time.time() < end and proc.poll() is None:
         check_rooms()
         for h, _ in link.drain("input"):
             inputs_log.write(json.dumps(h) + "\n")
+            pressed.update(h["changes"])
         inputs_log.flush()
+        if overlay:
+            overlay.update(pressed, end - time.time())
         now = time.time()
         if now >= next_shot:
             link.send({"type": "want_frame"})
@@ -291,8 +295,7 @@ def main():
         env["RTGB_GAME_CONFIG"] = os.path.abspath(args.suite)
     if args.human:
         env["RTGB_HUMAN"] = "1"
-        if args.controls == "pc":
-            env["RTGB_OVERLAY"] = "|".join(PC_KEYS)
+        # (the controller picture is drawn by pad_overlay.py, not inside Dolphin)
     cmd = [args.dolphin, "-u", USER_DIR, "-b", "-e", game,
            "--script", os.path.join(HERE, "dolphin_bridge.py")]
     print("starting:", " ".join(cmd))
@@ -327,7 +330,12 @@ def main():
             return args.stop_at_first_checkpoint and progress.first_reached_ms is not None
 
         if args.human:
-            human_session(link, proc, run_dir, args.minutes, check_rooms)
+            overlay = None
+            if args.controls == "pc":
+                import pad_overlay
+                area = window.work_area(args.screen)
+                overlay = pad_overlay.Overlay(area) if area else None
+            human_session(link, proc, run_dir, args.minutes, check_rooms, overlay)
         end_wall = time.time() + args.minutes * 60
         turn = 0
         last_latency_ms = None
