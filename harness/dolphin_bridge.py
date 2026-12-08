@@ -213,6 +213,8 @@ class Bridge:
                 controller.set_gc_buttons(0, self.controller_state())
             if self.tracker and "counter_addr" in self.tracker and self.frame % 25 == 0:
                 self.track_counter()
+            if self.tracker and "text_ptr_addr" in self.tracker and self.frame % 25 == 12:
+                self.track_text_ptr()
             if self.tracker and self.frame % 6 == 0 and "counter_addr" not in self.tracker:
                 if "script_path_addr" in self.tracker:
                     if self.frame % 30 == 0:
@@ -229,6 +231,28 @@ class Bridge:
                 self.frame_hooked = True
         except Exception:
             log(traceback.format_exc())
+
+    def track_text_ptr(self):
+        """Scoring only. A pointer to the hint/objective text on screen
+        (Spider-Man 2): report a new text once it reads the same twice."""
+        p = memory.read_u32(self.tracker["text_ptr_addr"])
+        if not (0x80000000 <= p < 0x81800000):
+            return
+        chars = []
+        for k in range(96):
+            c = memory.read_u8(p + k)
+            if c == 0:
+                break
+            chars.append(chr(c) if 32 <= c < 127 else " ")
+        text = " ".join("".join(chars).split())
+        stable = text == getattr(self, "pending_text", None)
+        self.pending_text = text
+        if (stable and len(text) >= 8 and text != getattr(self, "last_text", None)
+                and "ERROR TEXT" not in text):  # "GT ERROR TEXT": placeholder before the first hint
+            self.last_text = text
+            log(f"objective '{text}' at {round(self.now_ms())} ms")
+            self.send({"type": "objective", "level": 0, "mission": 0, "script": "text",
+                       "text": text, "frame_time_ms": round(self.now_ms()), "frame": self.frame})
 
     def track_counter(self):
         """Scoring only. A score counter in memory (Spider-Man 2: Hero Points);

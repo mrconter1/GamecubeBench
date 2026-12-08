@@ -140,5 +140,6 @@
   "events": [],
   "goal": "You are playing The Simpsons: Hit & Run, starting as Homer at the beginning of Level 1. Follow the on-screen instructions and mission markers, and complete as many missions as you can. The game's prompts name GameCube buttons.",
   "first_checkpoint": "Level 1 mission 1",
-  "start_state": "runs/dev/states/shar_start.sav"
+  "start_state": "runs/dev/states/shar_start.sav",
+  "objective_filter": "verbs"
 }

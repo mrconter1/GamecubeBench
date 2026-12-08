@@ -3,7 +3,7 @@
   "disc_id": "GK2P52",
   "game": "games/spider-man-2/Spider-Man 2 (Europe).rvz",
   "frame_ms": 20,
-  "source": "PAL 50 Hz, so the game clock is 20 ms per frame. Progress = Hero Points, one point per 10.",
+  "source": "PAL 50 Hz, so the game clock is 20 ms per frame. Progress = one point per 10 Hero Points, plus one per hint/objective completed.",
   "worlds": {},
   "rooms": {},
   "route": [],
@@ -11,8 +11,9 @@
   "goal": "You are Spider-Man in Spider-Man 2, starting on a rooftop in New York. Follow the on-screen instructions and complete as many goals as you can. The game's prompts name GameCube buttons.",
   "start_state": "runs/dev/states/sm2_start.sav",
   "room_tracker": {
-    "comment": "counter_addr: Hero Points (u32). Found 2026-12-08 across 13 saves of a human run: 0,50,60,90,180,200; read 90 where the upgrade store showed 90.",
-    "counter_addr": "0x8147C85C"
+    "comment": "counter_addr: Hero Points (u32). Found 2026-12-08 across 13 saves of a human run: 0,50,60,90,180,200; read 90 where the upgrade store showed 90. text_ptr_addr: pointer to the hint/objective text on screen (ASCII), same cell in all 13 saves, 9 different texts in 10 minutes.",
+    "counter_addr": "0x8147C85C",
+    "text_ptr_addr": "0x8148C988"
   },
   "counter": {
     "name": "Hero points",

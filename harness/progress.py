@@ -53,6 +53,8 @@ class Progress:
         ct = suite.get("counter", {})
         self.counter_name, self.counter_unit = ct.get("name", "Score"), int(ct.get("unit", 1))
         self.counter_value = None
+        # Simpsons: only instruction-like texts count and names get the mission; other games take any text
+        self.objective_verbs = suite.get("objective_filter", "") == "verbs"
         self.first = suite.get("first_checkpoint")
         self.start_ms = start_ms
         self.step = 0
@@ -112,8 +114,10 @@ class Progress:
         t = msg["frame_time_ms"] - self.start_ms
         # Only instructions count: mission titles ("THE COLA CAPER") and
         # "TASK COMPLETE!" are banners, not objectives.
-        if msg["text"].split(" ")[0] not in OBJECTIVE_VERBS:
+        if self.objective_verbs and msg["text"].split(" ")[0] not in OBJECTIVE_VERBS:
             return []
+        if "ERROR TEXT" in msg["text"]:
+            return []  # Spider-Man 2's placeholder before the first hint
         key = (msg["script"], msg["text"])
         if key in self.objectives_seen:
             return []
@@ -124,7 +128,10 @@ class Progress:
         done, self.current_objective = getattr(self, "current_objective", None), msg
         if done is None:
             return []
-        name = f"M{done['mission']}: {done['text'].capitalize()}"  # objectives repeat across missions
+        # button icons arrive as stand-in characters (% ! " #): drop them
+        name = " ".join("".join(ch for ch in done["text"] if ch not in '%!"#$&*').split()).capitalize()
+        if self.objective_verbs:
+            name = f"M{done['mission']}: {name}"  # Simpsons objectives repeat across missions
         self.events_done.append({"t_ms": t, "name": name})
         return [self._point(t, name)]
 
