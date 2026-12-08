@@ -2,6 +2,7 @@
   "name": "Metroid Prime (USA, 0-02)",
   "disc_id": "GM8E01",
   "disc_revision": 2,
+  "game": "games/metroid-prime/Metroid Prime (USA) (v1.02).iso",
   "source": "Room asset ids from Randovania's prime1 logic database (Frigate Orpheon.json); g_StateManager 0x8045B208 from the py-randomprime 0-02 symbol table. Field offsets checked against RAM on 2026-12-08.",
 
   "room_tracker": {

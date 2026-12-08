@@ -83,6 +83,19 @@ pip install -r requirements.txt
 python harness\run.py --game games\mygame.iso --model google/gemini-3.8-flash --suite suites\metroid-prime-gm8e01-r2.json   # 10 minutes by default
 ```
 
+### Play it yourself (human baseline)
+
+```powershell
+python harnessun.py --suite metroid-prime --human --controls pc     # 10 minutes
+```
+
+Same start position, same scoring. Nothing goes to a model; the run folder
+gets every room and event, every controller change (`inputs.jsonl`), a
+screenshot each second and a save state every 30 seconds. PC controls:
+W/S walk, A/D turn, left mouse fire, right mouse lock on, Space jump,
+Left Shift free look, E morph ball, Q missile, Tab map, Enter pause,
+arrow keys visors, 1-4 beams (see `harness/controls/pc_gcpad.ini`).
+
 ### Smoke test without a commercial game
 
 The free homebrew 240p Test Suite (GameCube build) is enough to check frames,

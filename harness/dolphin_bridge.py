@@ -107,7 +107,7 @@ class Bridge:
                 actions = [{k: (v + base if k in ("from", "to", "at") and v is not None else v)
                             for k, v in a.items()} for a in actions]
             self.accept_actions(actions, msg.get("answer_id"))
-        elif kind in DEV_COMMANDS and (DEV or kind == "load_state"):
+        elif kind in DEV_COMMANDS and (DEV or kind == "load_state" or (HUMAN and kind == "save_state")):
             try:
                 result = DEV_COMMANDS[kind](self, msg)
                 self.send({"type": "dev_result", "cmd": kind, "ok": True, "result": result,
@@ -200,7 +200,10 @@ class Bridge:
             self.frame += 1
             self.poll()
             self.apply_due()
-            controller.set_gc_buttons(0, self.controller_state())
+            if HUMAN:
+                self.record_input()
+            else:
+                controller.set_gc_buttons(0, self.controller_state())
             if self.tracker and self.frame % 6 == 0:
                 self.track_room()
             if self.tracker and "object_list_ptr" in self.tracker and self.frame % 30 == 15:
@@ -238,6 +241,17 @@ class Bridge:
         log(f"room {room_id:#010x} (world {world_id:#010x}, area {idx}) at {round(self.now_ms())} ms")
         self.send({"type": "room", "world_id": f"{world_id:#010x}", "room_id": f"{room_id:#010x}",
                    "area_index": idx, "frame_time_ms": round(self.now_ms()), "frame": self.frame})
+
+    def record_input(self):
+        """Human mode: never touch the controller, just report what changed."""
+        state = controller.get_gc_buttons(0)
+        state = {k: (round(v, 2) if isinstance(v, float) else v) for k, v in state.items()}
+        last = getattr(self, "last_input", {})
+        diff = {k: v for k, v in state.items() if last.get(k) != v}
+        if diff:
+            self.last_input = state
+            self.send({"type": "input", "changes": diff, "frame_time_ms": round(self.now_ms()),
+                       "frame": self.frame})
 
     def track_entities(self):
         """Scoring only. Every scripted object with an editor id: report when it
@@ -279,6 +293,7 @@ class Bridge:
 
 
 DEV = os.environ.get("RTGB_DEV") == "1"
+HUMAN = os.environ.get("RTGB_HUMAN") == "1"  # a person plays; the bridge only records
 
 
 def resolve(addr_spec):

@@ -79,22 +79,21 @@ def build(run_dir, live=False):
     refresh = '<meta http-equiv="refresh" content="30">' if live else ""
     cfg = json.load(open(os.path.join(run_dir, "config.json"), encoding="utf-8"))
     turns = read_jsonl(os.path.join(run_dir, "turns.jsonl"))
-    rooms = read_jsonl(os.path.join(run_dir, "rooms.jsonl"))
+    scoring = read_jsonl(os.path.join(run_dir, "scoring.jsonl")) or read_jsonl(os.path.join(run_dir, "rooms.jsonl"))
     suite = load_suite(cfg["suite"]) if cfg.get("suite") else None
 
+    rooms = [m for m in scoring if m.get("type", "room") == "room"]
     start_ms = rooms[0]["frame_time_ms"] - 50 if rooms else (turns[0]["frame"]["frame_time_ms"] if turns else 0)
     prog = Progress(suite, start_ms) if suite else None
-    steps = [(0.0, 0)]
-    step_tips = ["start: " + (suite["route"][0] if suite else "")]
     if prog:
-        for r in rooms:
-            before = prog.step
-            prog.on_room(r)
-            if prog.step != before:
-                t = (r["frame_time_ms"] - start_ms) / 1000
-                steps.append((t, prog.step))
-                step_tips.append(f"{t / 60:.1f} min: {prog.step}. {prog.route[prog.step]}")
-    route_len = len(suite["route"]) - 1 if suite else 1
+        for m in scoring:
+            m.setdefault("type", "room")
+            prog.on_message(m)
+        steps = [(t / 1000, pts) for t, pts, _ in prog.timeline]
+        step_tips = [f"{t / 60000:.1f} min: {pts} pts, {label}" for t, pts, label in prog.timeline]
+        route_len = max(1, prog.max_points)
+    else:
+        steps, step_tips, route_len = [(0.0, 0)], ["start"], 1
 
     ok = [t for t in turns if "ack" in t]
     lat = [((t["ack"]["frame_time_ms"] - start_ms) / 1000, t["latency_s"]) for t in ok]
@@ -148,20 +147,21 @@ tr.done td{{background:var(--done)}}
 <h1>{html.escape(title)}</h1>
 <p class="muted">Run folder {html.escape(os.path.basename(run_dir))}. Game time from the start position.</p>
 <div class="tiles">
-<div class="tile"><b>{prog.step if prog else 0} / {route_len}</b><span>route progress</span></div>
+<div class="tile"><b>{prog.points if prog else 0} / {route_len}</b><span>points ({prog.step if prog else 0} rooms + {len(prog.events_done) if prog else 0} events)</span></div>
 <div class="tile"><b>{html.escape(furthest)}</b><span>furthest room</span></div>
 <div class="tile"><b>{f"{first_ms / 1000:.0f} s" if first_ms is not None else "not yet"}</b><span>first checkpoint ({html.escape(prog.first if prog else "-")})</span></div>
 <div class="tile"><b>{med:.1f} s</b><span>median answer time, {len(ok)} answers</span></div>
 <div class="tile"><b>{total_dropped} of {total_actions}</b><span>actions dropped as already past</span></div>
 <div class="tile"><b>${cost:.2f}</b><span>OpenRouter cost so far</span></div>
 </div>
-<h2>Route progress over time</h2>
-{chart(steps, x_max, route_len, list(range(0, route_len + 1, max(1, route_len // 6))), lambda v: str(int(v)), "Route progress over time", step=True, tips=step_tips)}
+<h2>Points over time (one step per room or event)</h2>
+{chart(steps, x_max, route_len, list(range(0, route_len + 1, max(1, route_len // 6))), lambda v: str(int(v)), "Points over time", step=True, tips=step_tips)}
 <h2>Answer time per turn (seconds)</h2>
 {chart(lat, x_max, lat_max, lat_ticks, lambda v: f"{v:.0f} s" if v == int(v) else f"{v:.1f} s", "Answer time per turn")}
 <h2>Share of each answer's actions dropped as already past (%)</h2>
 {chart(drop, x_max, 100, [0, 25, 50, 75, 100], lambda v: f"{v:.0f}%", "Dropped actions per turn")}
 <p class="muted">{errors} model errors, {parse_errors} unparseable answers.</p>
+<h2>Events</h2><table><tr><th>Time</th><th>Event</th></tr>{"".join(f"<tr><td>{e['t_ms'] / 1000:.1f} s</td><td>{html.escape(e['name'])}</td></tr>" for e in (prog.events_done if prog else [])) or '<tr><td colspan="2" class="muted">none yet</td></tr>'}</table>
 <div class="cols"><div><h2>Rooms entered</h2><table><tr><th>Time</th><th>Room</th><th>World</th></tr>{visits_rows}</table></div>
 <div><h2>Route</h2><table><tr><th>#</th><th>Room</th></tr>{route_rows}</table></div></div>
 </main><div id="tip"></div>

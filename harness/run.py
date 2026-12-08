@@ -119,9 +119,59 @@ class Link:
         return got
 
 
+def apply_controls(mapping_path):
+    """Replace the [GCPad1] section of Dolphin's controller config."""
+    with open(mapping_path, encoding="utf-8") as f:
+        section = "".join(l for l in f if not l.startswith(";"))
+    ini = os.path.join(USER_DIR, "Config", "GCPadNew.ini")
+    rest = ""
+    if os.path.exists(ini):
+        with open(ini, encoding="utf-8") as f:
+            old = f.read()
+        if "[GCPad2]" in old:
+            rest = old[old.index("[GCPad2]"):]
+    with open(ini, "w", encoding="utf-8") as f:
+        f.write(section.rstrip() + "\n" + rest)
+
+
+def human_session(link, proc, run_dir, minutes, check_rooms):
+    """A person plays with their own controls. Records scoring events, every
+    controller change, a screenshot each second and a save state every 30 s."""
+    states = os.path.join(run_dir, "states")
+    os.makedirs(states, exist_ok=True)
+    inputs_log = open(os.path.join(run_dir, "inputs.jsonl"), "w", encoding="utf-8")
+    t0 = time.time()
+    end = t0 + minutes * 60
+    next_shot, next_state, next_note = t0, t0 + 30, t0 + 60
+    print(f"YOUR TURN: play for {minutes:g} minutes. Click the Dolphin window first.", flush=True)
+    while time.time() < end and proc.poll() is None:
+        check_rooms()
+        for h, _ in link.drain("input"):
+            inputs_log.write(json.dumps(h) + "\n")
+        inputs_log.flush()
+        now = time.time()
+        if now >= next_shot:
+            link.send({"type": "want_frame"})
+            h, p = link.wait_for("frame")
+            _, img = frame_to_png(h, p, 1.0)
+            img.save(os.path.join(run_dir, "frames", f"{h['frame_time_ms']:08d}.png"))
+            next_shot += 1
+        if now >= next_state:
+            path = os.path.join(states, f"{int(now - t0):04d}s.sav")
+            link.send({"type": "save_state", "path": path})
+            link.wait_for("dev_result", timeout_s=30)
+            next_state += 30
+        if now >= next_note:
+            print(f"{(end - now) / 60:.0f} min left", flush=True)
+            next_note += 60
+        time.sleep(0.05)
+    inputs_log.close()
+    print("TIME IS UP", flush=True)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--game", required=True, help="path to .iso/.rvz/.gcm/.dol")
+    ap.add_argument("--game", default=None, help="path to .iso/.rvz/.gcm/.dol (default: the suite's game)")
     ap.add_argument("--model", default="google/gemini-3.8-flash")
     ap.add_argument("--goal", default=None, help="defaults to the suite's goal")
     ap.add_argument("--minutes", type=float, default=10.0)
@@ -134,8 +184,24 @@ def main():
     ap.add_argument("--dolphin", default=DOLPHIN)
     ap.add_argument("--suite", default=None, help="game config JSON (room tracker, route, start state)")
     ap.add_argument("--stop-at-first-checkpoint", action="store_true")
+    ap.add_argument("--human", action="store_true",
+                    help="a person plays; nothing is sent to a model, everything is recorded")
+    ap.add_argument("--controls", choices=["pc", "keep"], default="keep",
+                    help="pc: keyboard + mouse on GameCube port 1 (harness/controls/pc_gcpad.ini)")
     args = ap.parse_args()
+    if args.suite and not os.path.exists(args.suite):
+        matches = sorted(f for f in os.listdir(os.path.join(ROOT, "suites")) if f.startswith(args.suite))
+        if not matches:
+            raise SystemExit(f"no suite named {args.suite} in suites/")
+        args.suite = os.path.join(ROOT, "suites", matches[0])
     suite = load_suite(args.suite) if args.suite else None
+    if args.game is None:
+        if not (suite and suite.get("game")):
+            raise SystemExit("--game is required when the suite names no game")
+        args.game = os.path.join(ROOT, suite["game"])
+    if args.human:
+        args.model = "human"
+        args.save_frames = True
 
     load_env(os.path.join(ROOT, ".env"))
     if not os.path.exists(args.dolphin):
@@ -153,14 +219,18 @@ def main():
         json.dump(vars(args) | {"game": game}, f, indent=2)
 
     goal = args.goal or (suite or {}).get("goal") or "Play the game and make as much progress as you can."
-    player = Player(args.model, goal, keep_images=args.keep_images,
-                    max_tokens=args.max_tokens, reasoning=args.reasoning)
+    player = None if args.human else Player(args.model, goal, keep_images=args.keep_images,
+                                            max_tokens=args.max_tokens, reasoning=args.reasoning)
 
     prepare_user_dir()
+    if args.controls == "pc":
+        apply_controls(os.path.join(HERE, "controls", "pc_gcpad.ini"))
     env = dict(os.environ, RTGB_HARNESS_DIR=HERE, RTGB_RUN_DIR=run_dir, RTGB_PORT=str(args.port))
     env.pop("OPENROUTER_API_KEY", None)  # the emulator has no business with the key
     if args.suite:
         env["RTGB_GAME_CONFIG"] = os.path.abspath(args.suite)
+    if args.human:
+        env["RTGB_HUMAN"] = "1"
     cmd = [args.dolphin, "-u", USER_DIR, "-b", "-e", game,
            "--script", os.path.join(HERE, "dolphin_bridge.py")]
     print("starting:", " ".join(cmd))
@@ -193,11 +263,13 @@ def main():
                     print(line)
             return args.stop_at_first_checkpoint and progress.first_reached_ms is not None
 
+        if args.human:
+            human_session(link, proc, run_dir, args.minutes, check_rooms)
         end_wall = time.time() + args.minutes * 60
         turn = 0
         last_latency_ms = None
         last_ack = None
-        while time.time() < end_wall and proc.poll() is None:
+        while not args.human and time.time() < end_wall and proc.poll() is None:
             if check_rooms():
                 break
             turn += 1
