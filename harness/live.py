@@ -120,11 +120,11 @@ function draw(runs){
     }
     // ball at the end of the line (where the run is now, or where it stopped)
     s+=`<circle cx="${X(r.duration_s)}" cy="${Y(r.points)}" r="7" fill="${c}" stroke="var(--card)" stroke-width="2.5"/>`;
-    // run name in the right margin, level with its line, in its colour; stacked upwards if taken
-    let ly=Y(r.points)-7;
-    while(ends.some(e=>Math.abs(e-ly)<15)) ly-=15;
-    ends.push(ly);
-    s+=`<text class="lbl" x="${W-R+40}" y="${ly+11}" style="fill:${c}">${esc(r.label)}: ${r.points}${r.running?' ●':''}</text>`;
+  });
+  // leaderboard in the right margin: run names top to bottom by score, in their line colour
+  const ranked=runs.map((r,i)=>({r,i})).sort((a,b)=>b.r.points-a.r.points||a.r.duration_s-b.r.duration_s);
+  ranked.forEach(({r,i},k)=>{
+    s+=`<text class="lbl" x="${W-R+40}" y="${T+14+k*20}" style="fill:var(--s${i%8})">${k+1}. ${esc(r.label)}: ${r.points}${r.running?' ●':''}</text>`;
   });
   document.getElementById('chart').innerHTML=s;
   document.querySelectorAll('.hit').forEach(el=>{
@@ -132,9 +132,9 @@ function draw(runs){
     el.onmousemove=e=>{tip.style.left=(e.clientX+12)+'px';tip.style.top=(e.clientY+12)+'px'};
     el.onmouseleave=()=>{tip.style.display='none'};
   });
-  document.getElementById('legend').innerHTML=runs.map((r,i)=>`<span><i style="background:var(--s${i%8})"></i>${esc(r.label)}</span>`).join('');
+  document.getElementById('legend').innerHTML=ranked.map(({r,i})=>`<span><i style="background:var(--s${i%8})"></i>${esc(r.label)}</span>`).join('');
   document.getElementById('table').innerHTML='<tr><th>Run</th><th>Points</th><th>Rooms</th><th>Events</th><th>Furthest room</th><th>First checkpoint</th><th>Length</th><th>Answers / cost</th></tr>'+
-    runs.map((r,i)=>`<tr><td><i class="sw" style="background:var(--s${i%8})"></i>${esc(r.label)}</td><td>${r.points}</td><td>${r.rooms}</td><td>${r.events_tracked?r.events:'not tracked'}</td><td>${esc(r.furthest)}</td><td>${r.first_ms==null?'-':Math.round(r.first_ms/1000)+' s'}</td><td>${(r.duration_s/60).toFixed(1)} min${r.running?' (running)':r.stopped?' (stopped)':''}</td><td>${r.human?'':r.answers+' / $'+r.cost.toFixed(2)}</td></tr>`).join('');
+    ranked.map(({r,i})=>`<tr><td><i class="sw" style="background:var(--s${i%8})"></i>${esc(r.label)}</td><td>${r.points}</td><td>${r.rooms}</td><td>${r.events_tracked?r.events:'not tracked'}</td><td>${esc(r.furthest)}</td><td>${r.first_ms==null?'-':Math.round(r.first_ms/1000)+' s'}</td><td>${(r.duration_s/60).toFixed(1)} min${r.running?' (running)':r.stopped?' (stopped)':''}</td><td>${r.human?'':r.answers+' / $'+r.cost.toFixed(2)}</td></tr>`).join('');
   document.getElementById('stamp').textContent='Last update '+new Date().toLocaleTimeString();
 }
 const tip=document.getElementById('tip');
