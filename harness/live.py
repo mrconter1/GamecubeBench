@@ -126,8 +126,8 @@ function draw(runs){
     }
     // ball at the end of the line (where the run is now, or where it stopped)
     s+=`<circle cx="${X(r.duration_s)}" cy="${Y(r.points)}" r="7" fill="${c}" stroke="var(--card)" stroke-width="2.5"/>`;
-    // its name to the right of the ball, at the ball's height; nudged up only if another name is there
-    const lx=r.duration_s>=XMAX-5 ? W-R+34 : X(r.duration_s)+12;
+    // its name to the right of the chart, at the ball's height; nudged up only if another name is there
+    const lx=W-R+34;  // every name in the right margin, running runs too
     let ly=Y(r.points)+4;
     while(ends.some(e=>Math.abs(e.y-ly)<14 && Math.abs(e.x-lx)<190)) ly-=14;
     ends.push({x:lx,y:ly});
