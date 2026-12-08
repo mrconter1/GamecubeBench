@@ -55,11 +55,15 @@ svg{width:100%;max-width:1060px;height:auto;display:block;background:var(--card)
 table{border-collapse:collapse;margin:20px auto 0;font-size:14px;text-align:left}
 td,th{padding:5px 10px;border-bottom:1px solid var(--grid)}
 #tip{position:fixed;pointer-events:none;background:var(--fg);color:var(--bg);padding:4px 8px;border-radius:4px;font-size:13px;display:none}
+.tabs{display:flex;justify-content:center;gap:8px;margin-bottom:16px}
+.tabs button{font:inherit;padding:6px 16px;border-radius:999px;border:1px solid var(--grid);background:var(--card);color:var(--fg);cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .live{display:inline-block;width:8px;height:8px;border-radius:50%;background:#0ca30c;margin-right:6px;animation:p 1.5s infinite}
 @keyframes p{50%{opacity:.3}}
 </style></head><body><main>
-<h1>Metroid Prime, frigate: points over 10 minutes</h1>
-<p class="muted"><span class="live"></span>Live, updated every 2 s. One point per room reached in route order, plus one for taking the hangar barrier down.
+<nav class="tabs" id="tabs"></nav>
+<h1 id="title">Points over 10 minutes</h1>
+<p class="muted"><span class="live"></span>Live, updated every 2 s. <span id="desc"></span>
 Solid lines: human, dashed: models.</p>
 <div class="legend" id="legend"></div>
 <div class="wrap"><svg id="chart" viewBox="0 0 1060 470" role="img" aria-label="Points over time per run"></svg></div>
@@ -70,6 +74,20 @@ Solid lines: human, dashed: models.</p>
 const W=1060,H=470,L=230,R=230,T=16,B=40,XMAX=600;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const short=l=>l.replace(/^room \d+: /,'');
+const GAMES={"metroid-prime":{title:"Metroid Prime, frigate: points over 10 minutes",
+  desc:"One point per room reached in route order, plus one for taking the hangar barrier down."},
+ "simpsons-hit-and-run":{title:"The Simpsons: Hit & Run: points over 10 minutes",
+  desc:"One point per new mission, plus one per new objective shown on screen."}};
+let tab=null; try{tab=localStorage.getItem('rtgb-tab')}catch(e){}
+function tabs(all){
+  const keys=[...new Set(all.map(r=>r.suite_key))];
+  if(!keys.includes(tab)) tab=keys[0];
+  document.getElementById('tabs').innerHTML=keys.map(k=>`<button role="tab" aria-selected="${k===tab}" data-k="${k}">${esc((all.find(r=>r.suite_key===k)||{}).suite||k)}</button>`).join('');
+  document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.k;try{localStorage.setItem('rtgb-tab',tab)}catch(e){};tick()});
+  const g=GAMES[tab]||{title:'Points over 10 minutes',desc:''};
+  document.getElementById('title').textContent=g.title; document.getElementById('desc').textContent=g.desc;
+  return all.filter(r=>r.suite_key===tab);
+}
 function draw(runs){
   const ymax=Math.max(4,...runs.map(r=>r.points))+2;
   const X=t=>L+Math.min(t,XMAX)/XMAX*(W-L-R), Y=v=>H-B-v/ymax*(H-T-B);
@@ -113,7 +131,7 @@ function draw(runs){
   document.getElementById('stamp').textContent='Last update '+new Date().toLocaleTimeString();
 }
 const tip=document.getElementById('tip');
-async function tick(){try{draw(await (await fetch('/data',{cache:'no-store'})).json())}catch(e){document.getElementById('stamp').textContent='Server not reachable: '+e}}
+async function tick(){try{draw(tabs(await (await fetch('/data',{cache:'no-store'})).json()))}catch(e){document.getElementById('stamp').textContent='Server not reachable: '+e}}
 tick(); setInterval(tick,2000);
 </script></body></html>"""
 
