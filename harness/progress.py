@@ -29,7 +29,7 @@ class Progress:
         self.worlds = suite["_worlds"]
         self.events = suite["_events"]
         self.reached_ids = set()  # objects that have reached their event state
-        self.stage_best = {}  # mission script -> highest stage seen
+        self.objectives_seen = set()  # (mission script, objective text)
         self.first = suite.get("first_checkpoint")
         self.start_ms = start_ms
         self.step = 0
@@ -83,23 +83,24 @@ class Progress:
                 lines.append(self._point(t, ev["name"]))
         return lines
 
-    def on_stage(self, msg):
-        """Stage counters (Simpsons): one point per stage completed inside a
-        mission script; a counter that goes down (a new script) starts over."""
+    def on_objective(self, msg):
+        """Objective text (Simpsons): one point for each new objective shown in
+        a mission script; the same text again in the same script does not count."""
         t = msg["frame_time_ms"] - self.start_ms
-        script, stage = msg["script"], msg["stage"]
-        best = self.stage_best.get(script)
-        self.stage_best[script] = max(stage, best or 0)
-        lines = []
-        if best is not None and stage > best:
-            for k in range(best + 1, stage + 1):
-                self.events_done.append({"t_ms": t, "name": f"L{msg['level']} M{msg['mission']} stage {k}"})
-                lines.append(self._point(t, f"L{msg['level']} M{msg['mission']} stage {k}"))
-        return lines
+        key = (msg["script"], msg["text"])
+        if key in self.objectives_seen:
+            return []
+        first_in_script = not any(k[0] == msg["script"] for k in self.objectives_seen)
+        self.objectives_seen.add(key)
+        if first_in_script and not self.objectives_seen - {key}:
+            return []  # the objective already on screen at the start is not progress
+        name = msg["text"].capitalize()
+        self.events_done.append({"t_ms": t, "name": name})
+        return [self._point(t, name)]
 
     def on_message(self, header):
-        if header.get("type") == "stage":
-            return self.on_stage(header)
+        if header.get("type") == "objective":
+            return self.on_objective(header)
         if header.get("type") == "room":
             return self.on_room(header)
         if header.get("type") == "entities":

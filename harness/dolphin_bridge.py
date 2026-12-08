@@ -238,16 +238,24 @@ class Bridge:
         if not m:
             return
         level, mission = int(m.group(1)), int(m.group(2))
-        if "stage_addr" in t:
-            # The stage counter (1-based within the current mission script).
-            stage = memory.read_u32(t["stage_addr"])
-            script = m.group(0).decode("latin1") + raw[m.end():m.end() + 8].split(b".")[0].decode("latin1")
-            skey = (script, stage)
-            if skey != getattr(self, "last_stage", None) and 0 < stage < 64:
-                self.last_stage = skey
-                log(f"stage {stage} in {script} at {round(self.now_ms())} ms")
-                self.send({"type": "stage", "level": level, "mission": mission, "script": script,
-                           "stage": stage, "frame_time_ms": round(self.now_ms()), "frame": self.frame})
+        if "objective_addr" in t:
+            # The objective text on screen (UTF-16BE). Count only real objectives:
+            # all-caps instructions of two or more words ("ENTER THE SCHOOL").
+            oa = t["objective_addr"]
+            chars = []
+            for k in range(0, 2 * t.get("objective_len", 64), 2):
+                c = (memory.read_u8(oa + k) << 8) | memory.read_u8(oa + k + 1)
+                if c == 0:
+                    break
+                chars.append(chr(c) if 32 <= c < 127 else " ")
+            text = " ".join("".join(chars).split())
+            if (len(text) >= 8 and " " in text and text == text.upper()
+                    and re.fullmatch(r"[A-Z0-9 '!,.\-]+", text) and text != getattr(self, "last_objective", None)):
+                self.last_objective = text
+                script = m.group(0).decode("latin1") + raw[m.end():m.end() + 8].split(b".")[0].decode("latin1")
+                log(f"objective '{text}' in {script} at {round(self.now_ms())} ms")
+                self.send({"type": "objective", "level": level, "mission": mission, "script": script,
+                           "text": text, "frame_time_ms": round(self.now_ms()), "frame": self.frame})
         key = (level, mission)
         if key == self.last_room:
             return

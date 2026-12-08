@@ -7,7 +7,9 @@
     "comment": "script_path_addr: text of the current mission script path; level and mission parsed from it.",
     "script_path_addr": "0x806B0F94",
     "script_path_len": 48,
-    "stage_comment": "0x806D25C8 was tried as the stage counter and is WRONG: it flips between 1 and 2 (run 20261208-152404). Stage scoring is off until the real counter is found."
+    "objective_addr": "0x80651050",
+    "objective_len": 64,
+    "objective_comment": "UTF-16BE text of the HUD message; holds the current objective ('ENTER THE SCHOOL') and other HUD text. Same address in two human runs (2026-12-08). Only all-caps texts of two or more words count."
   },
   "worlds": {
     "0x00000001": "Level 1",
@@ -76,7 +78,7 @@
     "0x00000076": "Level 7 mission 6",
     "0x00000077": "Level 7 mission 7"
   },
-  "route_comment": "One point per new mission reached, in order, plus one per stage completed inside a mission (stage counter going up).",
+  "route_comment": "One point per new mission reached, in order, plus one per new objective shown on screen.",
   "route": [
     "Level 1 mission 0",
     "Level 1 mission 1",
