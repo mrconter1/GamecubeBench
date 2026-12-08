@@ -32,8 +32,8 @@ WHITE = (255, 255, 255)
 GLOW = (255, 255, 255)
 
 # PC key for each GameCube input (matches harness/controls/pc_gcpad.ini)
-KEYS = {"L": "K", "R": "Shift", "Z": "Tab", "Start": "Enter", "A": "J", "B": "Space",
-        "X": "M", "Y": "N", "Up": "W", "Down": "S", "Left": "A", "Right": "D",
+KEYS = {"L": "L", "R": "R", "Z": "Z", "Start": "Enter", "A": "J", "B": "B",
+        "X": "X", "Y": "Y", "Up": "W", "Down": "S", "Left": "A", "Right": "D",
         "C": "1 2 3 4", "DPad": "T F G H"}
 
 

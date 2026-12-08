@@ -134,24 +134,6 @@ class Link:
         return got
 
 
-PC_KEYS = [  # every GameCube input = PC key, so in-game prompts ("press L") can be followed
-    "Stick   up/down/left/right = W/S/A/D",
-    "        (walk / turn; Q/E strafe)",
-    "C-stick up/right/down/left = 1/2/3/4",
-    "        (beams)",
-    "D-pad   up/down/left/right = T/G/F/H",
-    "        (visors)",
-    "A     = J      fire",
-    "B     = Space  jump",
-    "X     = M      morph ball",
-    "Y     = N      missile",
-    "Z     = Tab    map",
-    "L     = K      lock on",
-    "R     = Shift  look (+ stick)",
-    "START = Enter  pause",
-]
-
-
 def set_ini(path, section, key, value):
     """Set one key in an ini file, adding the section or key if missing."""
     lines = open(path, encoding="utf-8").read().splitlines() if os.path.exists(path) else []
@@ -317,6 +299,8 @@ def main():
     env.pop("OPENROUTER_API_KEY", None)  # the emulator has no business with the key
     if args.suite:
         env["RTGB_GAME_CONFIG"] = os.path.abspath(args.suite)
+        if suite.get("frame_ms"):
+            env["RTGB_FRAME_MS"] = str(suite["frame_ms"])
     if args.human:
         env["RTGB_HUMAN"] = "1"
         # (the controller picture is drawn by pad_overlay.py, not inside Dolphin)

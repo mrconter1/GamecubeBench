@@ -47,6 +47,9 @@ def main():
         env["RTGB_HUMAN"] = "1"
     if args.config:
         env["RTGB_GAME_CONFIG"] = os.path.abspath(args.config)
+        fm = load_suite(args.config).get("frame_ms")
+        if fm:
+            env["RTGB_FRAME_MS"] = str(fm)
     env.pop("OPENROUTER_API_KEY", None)
     proc = subprocess.Popen([DOLPHIN, "-u", USER_DIR, "-b", "-e", os.path.abspath(args.game),
                              "--script", os.path.join(HERE, "dolphin_bridge.py")], env=env)

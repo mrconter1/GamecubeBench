@@ -23,7 +23,9 @@ from dolphin import controller, event, gui, memory, savestate  # noqa: E402
 
 import protocol  # noqa: E402
 
-FRAME_MS = 1001 / 60  # 16.683 ms, NTSC GameCube
+# Game clock per emulated frame: NTSC 1001/60 ms by default; PAL 50 Hz games set
+# RTGB_FRAME_MS=20 through their suite ("frame_ms").
+FRAME_MS = float(os.environ.get("RTGB_FRAME_MS", 1001 / 60))
 BUTTONS = ["A", "B", "X", "Y", "Z", "Start", "Up", "Down", "Left", "Right", "L", "R"]
 STICKS = {"MAIN": ("StickX", "StickY"), "C": ("CStickX", "CStickY")}
 

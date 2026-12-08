@@ -93,9 +93,9 @@ un.py --suite metroid-prime --human --controls pc     # 10 minutes
 Same start position, same scoring. Nothing goes to a model; the run folder
 gets every room and event, every controller change (`inputs.jsonl`), a
 screenshot each second and a save state every 30 seconds. PC controls
-(keyboard only): W/S walk, A/D turn, Q/E strafe, J fire, K lock on,
-Space jump, Left Shift look around, M morph ball, N missile, Tab map,
-Enter pause, T/F/G/H visors (D-pad), 1-4 beams (see `harness/controls/pc_gcpad.ini`).
+(keyboard only): the GameCube B, X, Y, Z, L and R buttons are the same
+letter keys, A is J, W/S/A/D the main stick, Q/E strafe, Enter Start,
+T/F/G/H the D-pad, 1-4 the C-stick (see `harness/controls/pc_gcpad.ini`).
 
 ### Smoke test without a commercial game
 
