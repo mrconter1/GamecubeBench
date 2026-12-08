@@ -112,6 +112,16 @@ Each run writes `runs/<time>-<model>/turns.jsonl` (what the model saw, said
 and did, its answer time, how many actions were dropped as already past),
 `bridge.log`, and with `--save-frames` every screenshot it was shown.
 
+### Watch runs live
+
+```powershell
+python harness\live.py        # http://127.0.0.1:8790/ , this computer only
+```
+
+All runs in `runs/` (not `runs/_archive`) as step lines of points over time,
+updated every 2 seconds, with the room or event name next to each step.
+`--instance N` on run.py runs several models at once.
+
 The game clock is the emulator's frame counter (about 59.94 frames per
 second), and the emulator runs at normal speed, so game time and wall time
 move together.
