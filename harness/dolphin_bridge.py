@@ -19,7 +19,7 @@ import traceback
 
 sys.path.insert(0, os.environ.get("RTGB_HARNESS_DIR", "."))
 
-from dolphin import controller, event  # noqa: E402
+from dolphin import controller, event, memory, savestate  # noqa: E402
 
 import protocol  # noqa: E402
 
@@ -51,7 +51,9 @@ class Bridge:
         self.server.setblocking(False)
         self.conn = None
         self.reader = protocol.Reader()
-        log("bridge started")
+        self.tracker = load_tracker()
+        self.last_room = None
+        log(f"bridge started (dev={DEV}, room tracker={'on' if self.tracker else 'off'})")
 
     # ---- clock -------------------------------------------------------
     def now_ms(self):
@@ -98,7 +100,19 @@ class Bridge:
         if kind == "want_frame":
             self.want_frame = True
         elif kind == "actions":
-            self.accept_actions(msg.get("actions", []), msg.get("answer_id"))
+            actions = msg.get("actions", [])
+            if msg.get("relative"):  # scripted play: times are ms from now
+                base = self.now_ms()
+                actions = [{k: (v + base if k in ("from", "to", "at") and v is not None else v)
+                            for k, v in a.items()} for a in actions]
+            self.accept_actions(actions, msg.get("answer_id"))
+        elif kind in DEV_COMMANDS and (DEV or kind == "load_state"):
+            try:
+                result = DEV_COMMANDS[kind](self, msg)
+                self.send({"type": "dev_result", "cmd": kind, "ok": True, "result": result,
+                           "frame_time_ms": round(self.now_ms())})
+            except Exception as e:
+                self.send({"type": "dev_result", "cmd": kind, "ok": False, "error": repr(e)})
         else:
             log(f"unknown message {kind}")
 
@@ -186,6 +200,8 @@ class Bridge:
             self.poll()
             self.apply_due()
             controller.set_gc_buttons(0, self.controller_state())
+            if self.tracker and self.frame % 6 == 0:
+                self.track_room()
             # This build refuses on_framedrawn(None), so the hook cannot be
             # removed again: register it once, on first need, and gate it
             # with want_frame.
@@ -194,6 +210,31 @@ class Bridge:
                 self.frame_hooked = True
         except Exception:
             log(traceback.format_exc())
+
+    def track_room(self):
+        """Scoring only: memory is read here, never shown to the model (rule 2).
+        Sends a "room" message whenever the current world/room changes."""
+        t = self.tracker
+        w = memory.read_u32(t["world_ptr"])
+        if not (0x80000000 <= w < 0x81800000):
+            return
+        world_id = memory.read_u32(w + t["world_id_offset"])
+        idx = memory.read_u32(w + t["current_area_offset"])
+        count = memory.read_u32(w + t["area_count_offset"])
+        if idx >= count or count > 1000:
+            return
+        vec = memory.read_u32(w + t["area_vector_offset"])
+        area = memory.read_u32(vec + idx * t["area_entry_stride"] + t["area_ptr_in_entry"])
+        if not (0x80000000 <= area < 0x81800000):
+            return
+        room_id = memory.read_u32(area + t["room_id_offset"])
+        key = (world_id, room_id)
+        if key == self.last_room:
+            return
+        self.last_room = key
+        log(f"room {room_id:#010x} (world {world_id:#010x}, area {idx}) at {round(self.now_ms())} ms")
+        self.send({"type": "room", "world_id": f"{world_id:#010x}", "room_id": f"{room_id:#010x}",
+                   "area_index": idx, "frame_time_ms": round(self.now_ms()), "frame": self.frame})
 
     def on_framedrawn(self, width, height, data):
         try:
@@ -206,6 +247,76 @@ class Bridge:
         except Exception:
             log(traceback.format_exc())
 
+
+DEV = os.environ.get("RTGB_DEV") == "1"
+
+
+def resolve(addr_spec):
+    """An address is an int, or a pointer chain [base, off1, off2, ...]."""
+    if isinstance(addr_spec, int):
+        return addr_spec
+    addr = addr_spec[0]
+    for off in addr_spec[1:]:
+        ptr = memory.read_u32(addr)
+        if not (0x80000000 <= ptr < 0x81800000):
+            return None
+        addr = ptr + off
+    return addr
+
+
+def read_value(cond):
+    addr = resolve(cond["addr"])
+    if addr is None:
+        return None
+    return {"u8": memory.read_u8, "u16": memory.read_u16, "u32": memory.read_u32,
+            "s32": memory.read_s32, "f32": memory.read_f32}[cond.get("type", "u32")](addr)
+
+
+def load_tracker():
+    """Room tracker offsets from the game config (RTGB_GAME_CONFIG, "room_tracker")."""
+    path = os.environ.get("RTGB_GAME_CONFIG")
+    if not path:
+        return None
+    import json
+    with open(path, encoding="utf-8") as f:
+        cfg = json.load(f).get("room_tracker")
+    if not cfg:
+        return None
+    return {k: (int(v, 16) if isinstance(v, str) and v.startswith("0x") else v)
+            for k, v in cfg.items() if k != "comment"}
+
+
+def dev_dump(bridge, msg):
+    import array
+    start, size = msg.get("start", 0x80000000), msg.get("size", 0x01800000)
+    buf = array.array("I", (memory.read_u32(start + i) for i in range(0, size, 4)))
+    buf.byteswap()  # read_u32 gives host ints; store big-endian like the console
+    with open(msg["path"], "wb") as f:
+        buf.tofile(f)
+    return {"path": msg["path"], "bytes": size}
+
+
+def dev_read(bridge, msg):
+    return [read_value({"addr": a, "type": t}) for a, t in msg["reads"]]
+
+
+def dev_save_state(bridge, msg):
+    savestate.save_to_file(msg["path"])
+    return msg["path"]
+
+
+def dev_load_state(bridge, msg):
+    savestate.load_from_file(msg["path"])
+    return msg["path"]
+
+
+def dev_write_u32(bridge, msg):
+    memory.write_u32(msg["addr"], msg["value"])
+    return memory.read_u32(msg["addr"])
+
+
+DEV_COMMANDS = {"write_u32": dev_write_u32, "dump": dev_dump, "read": dev_read,
+                "save_state": dev_save_state, "load_state": dev_load_state}
 
 bridge = Bridge()
 event.on_frameadvance(bridge.on_frameadvance)

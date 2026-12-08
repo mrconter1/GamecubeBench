@@ -24,6 +24,7 @@ sys.path.insert(0, HERE)
 
 import protocol  # noqa: E402
 from model import Player, load_env  # noqa: E402
+from progress import Progress, load_suite  # noqa: E402
 
 DOLPHIN = os.path.join(ROOT, "emulator", "dolphin", "Dolphin.exe")
 USER_DIR = os.path.join(ROOT, "emulator", "user")
@@ -131,7 +132,10 @@ def main():
     ap.add_argument("--save-frames", action="store_true")
     ap.add_argument("--port", type=int, default=protocol.PORT)
     ap.add_argument("--dolphin", default=DOLPHIN)
+    ap.add_argument("--suite", default=None, help="game config JSON (room tracker, route, start state)")
+    ap.add_argument("--stop-at-first-checkpoint", action="store_true")
     args = ap.parse_args()
+    suite = load_suite(args.suite) if args.suite else None
 
     load_env(os.path.join(ROOT, ".env"))
     if not os.path.exists(args.dolphin):
@@ -154,6 +158,8 @@ def main():
     prepare_user_dir()
     env = dict(os.environ, RTGB_HARNESS_DIR=HERE, RTGB_RUN_DIR=run_dir, RTGB_PORT=str(args.port))
     env.pop("OPENROUTER_API_KEY", None)  # the emulator has no business with the key
+    if args.suite:
+        env["RTGB_GAME_CONFIG"] = os.path.abspath(args.suite)
     cmd = [args.dolphin, "-u", USER_DIR, "-b", "-e", game,
            "--script", os.path.join(HERE, "dolphin_bridge.py")]
     print("starting:", " ".join(cmd))
@@ -164,11 +170,34 @@ def main():
         link = Link(args.port)
         hello, _ = link.wait_for("hello", timeout_s=30)
         print(f"bridge connected at game time {hello['frame_time_ms']} ms")
+        start_ms = hello["frame_time_ms"]
+        if suite and suite.get("start_state"):
+            link.send({"type": "load_state", "path": os.path.join(ROOT, suite["start_state"])})
+            res, _ = link.wait_for("dev_result", timeout_s=60)
+            if not res.get("ok"):
+                raise SystemExit(f"could not load start state: {res}")
+            start_ms = res["frame_time_ms"]
+            print(f"start state loaded at game time {start_ms} ms")
+        progress = Progress(suite, start_ms) if suite else None
+        rooms_log = open(os.path.join(run_dir, "rooms.jsonl"), "w", encoding="utf-8")
+
+        def check_rooms():
+            if not progress:
+                return False
+            for h, _ in link.drain("room"):
+                rooms_log.write(json.dumps(h) + "\n")
+                rooms_log.flush()
+                for line in progress.on_room(h):
+                    print(line)
+            return args.stop_at_first_checkpoint and progress.first_reached_ms is not None
+
         end_wall = time.time() + args.minutes * 60
         turn = 0
         last_latency_ms = None
         last_ack = None
         while time.time() < end_wall and proc.poll() is None:
+            if check_rooms():
+                break
             turn += 1
             link.send({"type": "want_frame"})
             header, payload = link.wait_for("frame")
@@ -205,6 +234,13 @@ def main():
                 "parse_error": answer.get("parse_error"), "raw": answer["raw"], "usage": answer.get("usage"),
             }) + "\n")
             log.flush()
+        check_rooms()
+        if progress:
+            summary = progress.summary()
+            with open(os.path.join(run_dir, "progress.json"), "w", encoding="utf-8") as f:
+                json.dump(summary, f, indent=2)
+            print(f"progress {summary['progress']}/{summary['route_steps']}, furthest room: "
+                  f"{summary['furthest_room']}, first checkpoint: {summary['first_checkpoint_ms']} ms")
     finally:
         log.close()
         if proc.poll() is None:
