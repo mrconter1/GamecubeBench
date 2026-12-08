@@ -4,7 +4,6 @@
   "disc_revision": 2,
   "game": "games/metroid-prime/Metroid Prime (USA) (v1.02).iso",
   "source": "Room asset ids from Randovania's prime1 logic database (Frigate Orpheon.json); g_StateManager 0x8045B208 from the py-randomprime 0-02 symbol table. Field offsets checked against RAM on 2026-12-08.",
-
   "room_tracker": {
     "comment": "CWorld* = u32 at g_StateManager+0x850. CWorld: +0x08 world (MLVL) id, +0x18 area count, +0x20 area vector (8 bytes per entry, CGameArea* at +4), +0x68 current area index. CGameArea: +0x84 room (MREA) id.",
     "world_ptr": "0x8045BA58",
@@ -18,16 +17,77 @@
     "object_list_ptr": "0x8045BA18",
     "object_list_comment": "g_StateManager+0x810 -> CObjectList (all objects): 1024 entries of 8 bytes from +4, entity* first. Entity +0x0C editor id, byte +0x30 bit 0x80 = active."
   },
-
-  "events_comment": "In-room progress: each event counts once, when every object listed in all reaches the given active state. Found by diffing the object list before and after, in a dev session on 2026-12-08.",
+  "events_comment": "In-room progress, each counted once. Found 2026-12-08 from logged object changes in Rasmus's run 20261208-122941 and GPT-6.2 Astra's run: same objects and order in both (4 nodes; switches online after the scan; 6 switches shot; second barrier objects off).",
   "events": [
-    {"name": "Hangar barrier down", "all": ["0x04000025", "0x0400002C", "0x0400002D", "0x0400002E"], "active": false}
+    {
+      "name": "Hangar barrier node 1 shot",
+      "eid": "0x0400002E",
+      "active": false
+    },
+    {
+      "name": "Hangar barrier node 2 shot",
+      "eid": "0x0400002D",
+      "active": false
+    },
+    {
+      "name": "Hangar barrier node 3 shot",
+      "eid": "0x0400002C",
+      "active": false
+    },
+    {
+      "name": "Hangar barrier node 4 shot",
+      "eid": "0x04000025",
+      "active": false
+    },
+    {
+      "name": "Second barrier switches online (generator scanned)",
+      "eid": "0x0400001E",
+      "active": true
+    },
+    {
+      "name": "Second barrier switch 1 shot",
+      "eid": "0x0400001E",
+      "active": false
+    },
+    {
+      "name": "Second barrier switch 2 shot",
+      "eid": "0x0400001F",
+      "active": false
+    },
+    {
+      "name": "Second barrier switch 3 shot",
+      "eid": "0x04000024",
+      "active": false
+    },
+    {
+      "name": "Second barrier switch 4 shot",
+      "eid": "0x04000023",
+      "active": false
+    },
+    {
+      "name": "Second barrier switch 5 shot",
+      "eid": "0x04000022",
+      "active": false
+    },
+    {
+      "name": "Second barrier switch 6 shot",
+      "eid": "0x04000020",
+      "active": false
+    },
+    {
+      "name": "Second barrier down",
+      "all": [
+        "0x040002AC",
+        "0x040002AD",
+        "0x040002AF",
+        "0x040002B1"
+      ],
+      "active": false
+    }
   ],
-
   "worlds": {
     "0x158EFE17": "Frigate Orpheon"
   },
-
   "rooms": {
     "0xD1241219": "Exterior Docking Hangar",
     "0x07640602": "Air Lock",
@@ -58,7 +118,6 @@
     "0x6FF0FD62": "Cargo Freight Lift to Deck Gamma",
     "0x3EA190EE": "Reactor Core Entrance"
   },
-
   "route_comment": "Progress = how far along this list the player has got, in order. A room only counts when it is the next one on the route, so backtracking neither adds nor removes progress. Rooms after Reactor Core are the escape after the Parasite Queen.",
   "route": [
     "Exterior Docking Hangar",
@@ -94,9 +153,7 @@
     "Air Lock",
     "Exterior Docking Hangar"
   ],
-
   "goal": "You are Samus Aran in Metroid Prime, starting on the docking platform outside the Space Pirate frigate Orpheon. Make your way through the frigate as far as you can, room by room, through its doors. The first goal is to get through the first door into the next room. Doors open when you shoot them. Avoid dying.\n\nControls (as in the game manual): MAIN stick up/down walks forward/back, left/right turns. A fires the arm cannon (shoot doors to open them). B jumps. Hold L to lock on to a target and strafe. Hold R to look freely with the MAIN stick. X morphs into the Morph Ball. Y fires a missile (not available yet). Z opens the map. Start pauses. D-pad switches visors. The C stick switches beams.",
-
   "first_checkpoint": "Air Lock",
   "start_state": "runs/dev/states/mp_start.sav"
 }

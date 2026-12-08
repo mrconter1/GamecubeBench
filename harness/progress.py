@@ -103,10 +103,10 @@ class Progress:
         for eid, _before, after in msg["changes"]:
             for ev in self.events:
                 if eid in ev["ids"] and after == ev["active"]:
-                    self.reached_ids.add(eid)
+                    self.reached_ids.add((eid, after))  # the same object can mark two events (online, then shot)
         done = {e["name"] for e in self.events_done}
         for ev in self.events:
-            if ev["name"] not in done and ev["ids"] <= self.reached_ids:
+            if ev["name"] not in done and {(i, ev["active"]) for i in ev["ids"]} <= self.reached_ids:
                 self.events_done.append({"t_ms": t, "name": ev["name"]})
                 lines.append(self._point(t, ev["name"]))
         return lines

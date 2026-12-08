@@ -83,7 +83,7 @@ let H=470;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const short=l=>l.replace(/^room \d+: /,'');
 const GAMES={"metroid-prime":{title:"Metroid Prime, frigate: points over 10 minutes",
-  desc:"One point per room reached in route order, plus one for taking the hangar barrier down."},
+  desc:"One point per room reached in route order, plus one per hangar step: each barrier node, the generator scan, each switch and the second barrier."},
  "simpsons-hit-and-run":{title:"The Simpsons: Hit & Run: points over 10 minutes",
   desc:"One point per new mission, plus one per new objective shown on screen."},
  "spider-man-2":{title:"Spider-Man 2: points over 10 minutes",
