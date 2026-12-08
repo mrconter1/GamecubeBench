@@ -19,7 +19,7 @@ import traceback
 
 sys.path.insert(0, os.environ.get("RTGB_HARNESS_DIR", "."))
 
-from dolphin import controller, event, memory, savestate  # noqa: E402
+from dolphin import controller, event, gui, memory, savestate  # noqa: E402
 
 import protocol  # noqa: E402
 
@@ -202,6 +202,8 @@ class Bridge:
             self.apply_due()
             if HUMAN:
                 self.record_input()
+                if OVERLAY:
+                    draw_overlay()
             else:
                 controller.set_gc_buttons(0, self.controller_state())
             if self.tracker and self.frame % 6 == 0:
@@ -294,6 +296,19 @@ class Bridge:
 
 DEV = os.environ.get("RTGB_DEV") == "1"
 HUMAN = os.environ.get("RTGB_HUMAN") == "1"  # a person plays; the bridge only records
+OVERLAY = [l for l in os.environ.get("RTGB_OVERLAY", "").split("|") if l]  # key help for the player
+
+
+def draw_overlay():
+    """Key bindings in the bottom-left corner, redrawn every frame."""
+    w, h = gui.get_display_size()
+    line_h, pad = 16, 8
+    box_w = 8 * max(len(l) for l in OVERLAY) + 2 * pad
+    box_h = line_h * len(OVERLAY) + 2 * pad
+    x0, y0 = 10, h - box_h - 10
+    gui.draw_rect_filled((x0, y0), (x0 + box_w, y0 + box_h), 0xB0000000, 6)
+    for i, line in enumerate(OVERLAY):
+        gui.draw_text((x0 + pad, y0 + pad + i * line_h), 0xFFFFFFFF, line)
 
 
 def resolve(addr_spec):

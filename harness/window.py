@@ -14,6 +14,14 @@ from ctypes import wintypes
 user32 = ctypes.windll.user32
 INTERNAL = 0x80000000
 
+# Work in physical pixels: the laptop panel runs at 150 % scaling, and a
+# DPI-unaware process gets scaled-down coordinates that put Dolphin's
+# (DPI-aware) window at the wrong size.
+try:
+    ctypes.windll.shcore.SetProcessDpiAwareness(2)
+except (AttributeError, OSError):
+    pass
+
 
 class _DD(ctypes.Structure):
     _fields_ = [("cb", wintypes.DWORD), ("DeviceName", wintypes.WCHAR * 32),

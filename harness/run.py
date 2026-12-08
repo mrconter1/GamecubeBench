@@ -127,6 +127,16 @@ class Link:
         return got
 
 
+PC_KEYS = [
+    "W/S walk   A/D turn   Q/E strafe",
+    "J fire   K lock on   Space jump",
+    "Shift + WASD look around",
+    "M morph ball   N missile",
+    "Tab map   Enter pause",
+    "Arrows visors   1-4 beams",
+]
+
+
 def set_ini(path, section, key, value):
     """Set one key in an ini file, adding the section or key if missing."""
     lines = open(path, encoding="utf-8").read().splitlines() if os.path.exists(path) else []
@@ -263,6 +273,8 @@ def main():
         env["RTGB_GAME_CONFIG"] = os.path.abspath(args.suite)
     if args.human:
         env["RTGB_HUMAN"] = "1"
+        if args.controls == "pc":
+            env["RTGB_OVERLAY"] = "|".join(PC_KEYS)
     cmd = [args.dolphin, "-u", USER_DIR, "-b", "-e", game,
            "--script", os.path.join(HERE, "dolphin_bridge.py")]
     print("starting:", " ".join(cmd))
