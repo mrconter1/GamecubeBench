@@ -3,7 +3,7 @@
   "disc_id": "GK2P52",
   "game": "games/spider-man-2/Spider-Man 2 (Europe).rvz",
   "frame_ms": 20,
-  "source": "PAL 50 Hz (20 ms frames). Progress = one point per new chapter and per 10 Hero Points.",
+  "source": "PAL 50 Hz (20 ms frames). Progress = one point per new chapter and one per Hero Points increase (any size).",
   "worlds": {
     "0x00000000": "New York"
   },
@@ -51,7 +51,7 @@
   },
   "counter": {
     "name": "Hero points",
-    "unit": 10
+    "mode": "per_increase"
   },
   "first_checkpoint": "Chapter 2",
   "objective_filter": "off"
