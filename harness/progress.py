@@ -118,7 +118,7 @@ class Progress:
         self.objectives_seen.add(key)
         if first_in_script and not self.objectives_seen - {key}:
             return []  # the objective already on screen at the start is not progress
-        name = msg["text"].capitalize()
+        name = f"M{msg['mission']}: {msg['text'].capitalize()}"  # objectives repeat across missions
         self.events_done.append({"t_ms": t, "name": name})
         return [self._point(t, name)]
 
