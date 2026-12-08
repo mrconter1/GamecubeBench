@@ -55,6 +55,9 @@ def prepare_user_dir(screen="laptop"):
     # in batch mode), F1-F8 load/save states. An empty profile disables them.
     with open(os.path.join(cfg, "Hotkeys.ini"), "w", encoding="utf-8") as f:
         f.write("[Hotkeys1]\nDevice = DInput/0/Keyboard Mouse\n")
+    # Start silent (Rasmus, 2026-12-08): volume 0. Raise it here to hear the game.
+    for key, value in (("Backend", "Cubeb"), ("Volume", "0"), ("DSPThread", "True")):
+        set_ini(ini, "DSP", key, value)
     area = window.work_area(screen)  # render window opens filling that screen
     if area:
         x, y, w, h = area
