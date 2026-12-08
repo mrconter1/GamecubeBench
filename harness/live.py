@@ -78,14 +78,15 @@ Solid lines: human, dashed: models.</p>
 <p class="muted" id="stamp"></p>
 </main><div id="tip"></div>
 <script>
-const W=1060,H=470,L=230,R=230,T=16,B=40,XMAX=600;
+const W=1060,L=300,R=230,T=16,B=40,XMAX=600;
+let H=470;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const short=l=>l.replace(/^room \d+: /,'');
 const GAMES={"metroid-prime":{title:"Metroid Prime, frigate: points over 10 minutes",
   desc:"One point per room reached in route order, plus one for taking the hangar barrier down."},
  "simpsons-hit-and-run":{title:"The Simpsons: Hit & Run: points over 10 minutes",
   desc:"One point per new mission, plus one per new objective shown on screen."}};
-let tab=null; try{tab=localStorage.getItem('rtgb-tab')}catch(e){}
+let tab=location.hash.slice(1)||null; if(!tab){try{tab=localStorage.getItem('rtgb-tab')}catch(e){}}
 function tabs(all){
   const keys=[...new Set(all.map(r=>r.suite_key))];
   if(!keys.includes(tab)) tab=keys[0];
@@ -97,6 +98,9 @@ function tabs(all){
 }
 function draw(runs){
   const ymax=Math.max(4,...runs.map(r=>r.points))+2;
+  // at least 13 px per point, so every step keeps its name
+  H=Math.max(470, Math.round(ymax*13+T+B));
+  document.getElementById('chart').setAttribute('viewBox',`0 0 ${W} ${H}`);
   const X=t=>L+Math.min(t,XMAX)/XMAX*(W-L-R), Y=v=>H-B-v/ymax*(H-T-B);
   let s='';
   for(let v=0;v<=ymax;v+=2) s+=`<line class="grid" x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="tick" x="${W-R+8}" y="${Y(v)+4}">${v}</text>`;
@@ -112,7 +116,7 @@ function draw(runs){
     for(const [t,p,lab] of tl.slice(1)){
       // room / event name just left of the point, skipping spots already taken
       const x=X(t)-8, y=Y(p)+3;
-      if(!used.some(u=>Math.abs(u[1]-y)<11 && Math.abs(u[0]-x)<140)){
+      if(!used.some(u=>Math.abs(u[1]-y)<10 && Math.abs(u[0]-x)<200)){
         s+=`<text class="room" x="${x}" y="${y}" text-anchor="end">${esc(short(lab))}</text>`; used.push([x,y]);
       }
       s+=`<circle class="hit" cx="${X(t)}" cy="${Y(p)}" r="9" data-tip="${esc(r.label+': '+(t/60).toFixed(1)+' min, '+p+' pts, '+short(lab))}"/>`;
