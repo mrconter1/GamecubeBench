@@ -21,7 +21,7 @@
 
   "events_comment": "In-room progress: each event counts once, when every object listed in all reaches the given active state. Found by diffing the object list before and after, in a dev session on 2026-12-08.",
   "events": [
-    {"name": "Hangar barrier down (4 nodes shot)", "all": ["0x04000025", "0x0400002C", "0x0400002D", "0x0400002E"], "active": false}
+    {"name": "Hangar barrier down", "all": ["0x04000025", "0x0400002C", "0x0400002D", "0x0400002E"], "active": false}
   ],
 
   "worlds": {
