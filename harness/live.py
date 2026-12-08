@@ -10,6 +10,7 @@ import argparse
 import json
 import os
 import sys
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -31,6 +32,12 @@ def all_runs():
                 continue
             if r:
                 r["label"] = label_of(r)
+                if r["running"]:
+                    # game time runs at ~1.0x wall time; scoring.jsonl is created right after the start state loads
+                    sj = os.path.join(p, "scoring.jsonl")
+                    if os.path.exists(sj):
+                        r["duration_s"] = max(r["duration_s"], time.time() - os.path.getctime(sj))
+                r["as_of"] = time.time()
                 out.append(r)
     return out
 
@@ -131,7 +138,14 @@ function draw(runs){
   document.getElementById('stamp').textContent='Last update '+new Date().toLocaleTimeString();
 }
 const tip=document.getElementById('tip');
-async function tick(){try{draw(tabs(await (await fetch('/data',{cache:'no-store'})).json()))}catch(e){document.getElementById('stamp').textContent='Server not reachable: '+e}}
+let last=null, fetchedAt=0;
+function frame(){
+  if(!last) return;
+  const dt=Date.now()/1000-fetchedAt;
+  draw(last.map(r=>r.running?Object.assign({},r,{duration_s:Math.min(600,r.duration_s+dt)}):r));
+}
+setInterval(frame,100);
+async function tick(){try{last=tabs(await (await fetch('/data',{cache:'no-store'})).json()); fetchedAt=Date.now()/1000; frame()}catch(e){document.getElementById('stamp').textContent='Server not reachable: '+e}}
 tick(); setInterval(tick,2000);
 </script></body></html>"""
 
