@@ -114,11 +114,14 @@ class Progress:
         key = (msg["script"], msg["text"])
         if key in self.objectives_seen:
             return []
-        first_in_script = not any(k[0] == msg["script"] for k in self.objectives_seen)
         self.objectives_seen.add(key)
-        if first_in_script and not self.objectives_seen - {key}:
-            return []  # the objective already on screen at the start is not progress
-        name = f"M{msg['mission']}: {msg['text'].capitalize()}"  # objectives repeat across missions
+        # A new objective on screen means the previous one was completed: score
+        # that one, named after itself ("M0: Talk to marge"). The very first
+        # objective is the starting task and scores nothing yet.
+        done, self.current_objective = getattr(self, "current_objective", None), msg
+        if done is None:
+            return []
+        name = f"M{done['mission']}: {done['text'].capitalize()}"  # objectives repeat across missions
         self.events_done.append({"t_ms": t, "name": name})
         return [self._point(t, name)]
 
