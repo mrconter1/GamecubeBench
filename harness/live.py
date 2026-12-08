@@ -55,7 +55,7 @@ h1{font-size:22px;margin:0 0 4px} .muted{color:var(--muted)}
 .wrap{display:flex;justify-content:center}
 svg{width:100%;max-width:1120px;height:auto;display:block;background:var(--card);border:1px solid var(--grid);border-radius:8px;margin-top:12px}
 .grid{stroke:var(--grid)} .axis{stroke:var(--axis)} .tick{fill:var(--muted);font-size:11px}
-.lbl{fill:var(--fg);font-size:12px;font-weight:600} .room{fill:var(--muted);font-size:10px}
+.lbl{fill:var(--fg);font-size:12px;font-weight:600;paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round} .room{fill:var(--muted);font-size:10px}
 .hit{fill:transparent}
 .legend{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;margin-top:12px;font-size:13px}
 .legend i,.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
@@ -124,28 +124,23 @@ function draw(runs){
       s+=`<circle class="hit" cx="${X(t)}" cy="${Y(p)}" r="9" data-tip="${esc(r.label+': '+(t/60).toFixed(1)+' min, '+p+' pts, '+short(lab))}"/>`;
       s+=`<circle cx="${X(t)}" cy="${Y(p)}" r="4" fill="${c}" stroke="var(--card)" stroke-width="2"/>`;
     }
-    // name just above the end of its line (stacked upwards if another name is there)
-    let ly=Y(r.points)-12;
-    while(ends.some(e=>Math.abs(e-ly)<16)) ly-=16;
-    ends.push(ly);
-    // left of the ball, unless that would run into the margin labels: then to its right
-    const fitsLeft=X(r.duration_s)-6-r.label.length*6.8>L;
-    s+=`<text class="lbl" x="${X(r.duration_s)+(fitsLeft?-6:10)}" y="${ly}" text-anchor="${fitsLeft?'end':'start'}" style="fill:${c}">${esc(r.label)}</text>`;
     // ball at the end of the line (where the run is now, or where it stopped)
     s+=`<circle cx="${X(r.duration_s)}" cy="${Y(r.points)}" r="7" fill="${c}" stroke="var(--card)" stroke-width="2.5"/>`;
+    // its name to the right of the ball, at the ball's height; nudged up only if another name is there
+    const lx=r.duration_s>=XMAX-5 ? W-R+34 : X(r.duration_s)+12;
+    let ly=Y(r.points)+4;
+    while(ends.some(e=>Math.abs(e.y-ly)<14 && Math.abs(e.x-lx)<190)) ly-=14;
+    ends.push({x:lx,y:ly});
+    s+=`<text class="lbl" x="${lx}" y="${ly}" style="fill:${c}">${esc(r.label)}: ${r.points}${r.running?' ●':''}</text>`;
   });
-  // leaderboard in the right margin: run names top to bottom by score, in their line colour
   const ranked=runs.map((r,i)=>({r,i})).sort((a,b)=>b.r.points-a.r.points||a.r.duration_s-b.r.duration_s);
-  ranked.forEach(({r,i},k)=>{
-    s+=`<text class="lbl" x="${W-R+40}" y="${T+14+k*20}" style="fill:var(--s${i%8})">${k+1}. ${esc(r.label)}: ${r.points}${r.running?' ●':''}</text>`;
-  });
   document.getElementById('chart').innerHTML=s;
   document.querySelectorAll('.hit').forEach(el=>{
     el.onmouseenter=()=>{tip.textContent=el.dataset.tip;tip.style.display='block'};
     el.onmousemove=e=>{tip.style.left=(e.clientX+12)+'px';tip.style.top=(e.clientY+12)+'px'};
     el.onmouseleave=()=>{tip.style.display='none'};
   });
-  document.getElementById('legend').innerHTML=ranked.map(({r,i})=>`<span><i style="background:var(--s${i%8})"></i>${esc(r.label)}</span>`).join('');
+  document.getElementById('legend').innerHTML=ranked.map(({r,i},k)=>`<span><i style="background:var(--s${i%8})"></i>${k+1}. ${esc(r.label)}: <b>${r.points}</b></span>`).join('');
   document.getElementById('table').innerHTML='<tr><th>Run</th><th>Points</th><th>Rooms</th><th>Events</th><th>Furthest room</th><th>First checkpoint</th><th>Length</th><th>Answers / cost</th></tr>'+
     ranked.map(({r,i})=>`<tr><td><i class="sw" style="background:var(--s${i%8})"></i>${esc(r.label)}</td><td>${r.points}</td><td>${r.rooms}</td><td>${r.events_tracked?r.events:'not tracked'}</td><td>${esc(r.furthest)}</td><td>${r.first_ms==null?'-':Math.round(r.first_ms/1000)+' s'}</td><td>${(r.duration_s/60).toFixed(1)} min${r.running?' (running)':r.stopped?' (stopped)':''}</td><td>${r.human?'':r.answers+' / $'+r.cost.toFixed(2)}</td></tr>`).join('');
   document.getElementById('stamp').textContent='Last update '+new Date().toLocaleTimeString();
