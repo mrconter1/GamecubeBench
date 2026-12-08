@@ -50,6 +50,9 @@ class Progress:
         self.events = suite["_events"]
         self.reached_ids = set()  # objects that have reached their event state
         self.objectives_seen = set()  # (mission script, objective text)
+        ct = suite.get("counter", {})
+        self.counter_name, self.counter_unit = ct.get("name", "Score"), int(ct.get("unit", 1))
+        self.counter_value = None
         self.first = suite.get("first_checkpoint")
         self.start_ms = start_ms
         self.step = 0
@@ -125,7 +128,26 @@ class Progress:
         self.events_done.append({"t_ms": t, "name": name})
         return [self._point(t, name)]
 
+    def on_counter(self, msg):
+        """A score counter (Spider-Man 2 Hero Points): one point per `unit` gained.
+        The first reading is the starting value and scores nothing."""
+        t = msg["frame_time_ms"] - self.start_ms
+        v = msg["value"]
+        prev = self.counter_value
+        self.counter_value = v if prev is None else max(prev, v)
+        if prev is None or v <= prev:
+            return []
+        gained = v // self.counter_unit - prev // self.counter_unit
+        lines = []
+        for k in range(1, gained + 1):
+            name = f"{self.counter_name} {(prev // self.counter_unit + k) * self.counter_unit}"
+            self.events_done.append({"t_ms": t, "name": name})
+            lines.append(self._point(t, name))
+        return lines
+
     def on_message(self, header):
+        if header.get("type") == "counter":
+            return self.on_counter(header)
         if header.get("type") == "objective":
             return self.on_objective(header)
         if header.get("type") == "room":

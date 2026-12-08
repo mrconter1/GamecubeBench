@@ -110,7 +110,7 @@ def build(run_dir, live=False):
     total_actions = sum(len(t.get("actions") or []) for t in ok)
     total_dropped = sum(t["ack"]["dropped_past"] for t in ok)
     first_ms = prog.first_reached_ms if prog else None
-    furthest = prog.route[prog.step] if prog else "-"
+    furthest = prog.route[prog.step] if prog and prog.route else "-"
 
     lat_max = max(10, max((v for _, v in lat), default=0) * 1.1)
     lat_ticks = [v for v in range(0, int(lat_max) + 1, 5 if lat_max > 15 else 2)]
@@ -150,7 +150,7 @@ tr.done td{{background:var(--done)}}
 <div class="tiles">
 <div class="tile"><b>{prog.points if prog else 0} / {route_len}</b><span>points ({prog.step if prog else 0} rooms + {len(prog.events_done) if prog else 0} events)</span></div>
 <div class="tile"><b>{html.escape(furthest)}</b><span>furthest room</span></div>
-<div class="tile"><b>{f"{first_ms / 1000:.0f} s" if first_ms is not None else "not yet"}</b><span>first checkpoint ({html.escape(prog.first if prog else "-")})</span></div>
+<div class="tile"><b>{f"{first_ms / 1000:.0f} s" if first_ms is not None else "not yet"}</b><span>first checkpoint ({html.escape((prog.first if prog else None) or "-")})</span></div>
 <div class="tile"><b>{med:.1f} s</b><span>median answer time, {len(ok)} answers</span></div>
 <div class="tile"><b>{total_dropped} of {total_actions}</b><span>actions dropped as already past</span></div>
 <div class="tile"><b>${cost:.2f}</b><span>OpenRouter cost so far</span></div>

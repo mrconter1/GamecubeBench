@@ -211,7 +211,9 @@ class Bridge:
                     draw_overlay(self.now_ms(), getattr(self, "last_input", {}))
             else:
                 controller.set_gc_buttons(0, self.controller_state())
-            if self.tracker and self.frame % 6 == 0:
+            if self.tracker and "counter_addr" in self.tracker and self.frame % 25 == 0:
+                self.track_counter()
+            if self.tracker and self.frame % 6 == 0 and "counter_addr" not in self.tracker:
                 if "script_path_addr" in self.tracker:
                     if self.frame % 30 == 0:
                         self.track_script()
@@ -227,6 +229,15 @@ class Bridge:
                 self.frame_hooked = True
         except Exception:
             log(traceback.format_exc())
+
+    def track_counter(self):
+        """Scoring only. A score counter in memory (Spider-Man 2: Hero Points);
+        report it whenever it changes."""
+        v = memory.read_u32(self.tracker["counter_addr"])
+        if v != getattr(self, "last_counter", None) and v < 10_000_000:
+            self.last_counter = v
+            log(f"counter {v} at {round(self.now_ms())} ms")
+            self.send({"type": "counter", "value": v, "frame_time_ms": round(self.now_ms()), "frame": self.frame})
 
     def track_script(self):
         """Scoring only. Games that name their current level/mission in a script

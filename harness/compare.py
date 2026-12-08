@@ -8,6 +8,7 @@ import argparse
 import html
 import json
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -57,14 +58,14 @@ def load_run(run_dir):
         ends += names
     duration_s = (max(ends) - start) / 1000 if ends else 0
     name = os.path.basename(run_dir)
-    events_tracked = any(m.get("type") in ("entities", "objective") for m in scoring)
+    events_tracked = any(m.get("type") in ("entities", "objective", "counter") for m in scoring)
     return {
         "dir": name, "model": cfg.get("model"), "human": bool(cfg.get("human")),
-        "suite": suite.get("name"), "suite_key": os.path.basename(cfg["suite"]).split("-gm")[0].split("-gh")[0],
+        "suite": suite.get("name"), "suite_key": re.split(r"-g[a-z0-9]{5}", os.path.basename(cfg["suite"]))[0],
         "timeline": [(t / 1000, p, label) for t, p, label in prog.timeline],
         "points": prog.points, "rooms": prog.step, "events": len(prog.events_done),
         "events_tracked": events_tracked,
-        "furthest": prog.route[prog.step], "first_ms": prog.first_reached_ms,
+        "furthest": prog.route[prog.step] if prog.route else "-", "first_ms": prog.first_reached_ms,
         "duration_s": duration_s,
         "cost": sum((t.get("usage") or {}).get("cost") or 0 for t in turns),
         "answers": sum(1 for t in turns if "ack" in t),
