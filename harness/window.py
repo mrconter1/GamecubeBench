@@ -67,10 +67,11 @@ def _display_name_for(pnp_ids):
         i += 1
 
 
-def laptop_work_area():
-    """(x, y, w, h) of the internal panel's work area, or None."""
-    name = _display_name_for(_internal_pnp_ids())
-    if not name:
+def work_area(screen="laptop"):
+    """(x, y, w, h) of a screen's work area in physical pixels, or None.
+    "laptop" = the internal panel, "middle" = the primary monitor."""
+    name = _display_name_for(_internal_pnp_ids()) if screen == "laptop" else None
+    if screen == "laptop" and not name:
         return None
     found = []
     MONITORENUMPROC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HMONITOR, wintypes.HDC,
@@ -80,13 +81,17 @@ def laptop_work_area():
         mi = _MI()
         mi.cbSize = ctypes.sizeof(mi)
         user32.GetMonitorInfoW(hmon, ctypes.byref(mi))
-        if mi.szDevice == name:
+        if (screen == "laptop" and mi.szDevice == name) or (screen == "middle" and mi.dwFlags & 1):
             r = mi.rcWork
             found.append((r.left, r.top, r.right - r.left, r.bottom - r.top))
         return True
 
     user32.EnumDisplayMonitors(None, None, MONITORENUMPROC(cb), 0)
     return found[0] if found else None
+
+
+def laptop_work_area():
+    return work_area("laptop")
 
 
 def _windows_of(pid):
@@ -104,17 +109,13 @@ def _windows_of(pid):
     return hwnds
 
 
-def place_on_laptop(pid, previous_foreground, settle_s=12, timeout_s=60):
-    """Move the process's windows onto the laptop panel without activating them.
+def place(pid, previous_foreground, area, maximize=False, settle_s=12, timeout_s=60):
+    """Move the process's windows onto a screen without activating them.
     For the first settle_s seconds after a window appears, keep correcting it
     (Dolphin resizes itself and grabs focus while it boots); after that, leave
     it alone so a click into the window works normally."""
-    area = laptop_work_area()
-    if not area:
-        print("laptop screen not found; leaving the Dolphin window where it opens")
-        return
     x, y, w, h = area
-    SWP_NOACTIVATE, SWP_NOZORDER = 0x0010, 0x0004
+    SWP_NOACTIVATE, SWP_NOZORDER, SW_MAXIMIZE = 0x0010, 0x0004, 3
     first_seen = None
     end = time.time() + timeout_s
     while time.time() < end:
@@ -124,10 +125,14 @@ def place_on_laptop(pid, previous_foreground, settle_s=12, timeout_s=60):
         if first_seen is not None and time.time() - first_seen > settle_s:
             return
         for hwnd in hwnds:
+            if maximize and user32.IsZoomed(hwnd):
+                continue
             r = wintypes.RECT()
             user32.GetWindowRect(hwnd, ctypes.byref(r))
             if (r.left, r.top, r.right - r.left, r.bottom - r.top) != (x, y, w, h):
                 user32.SetWindowPos(hwnd, None, x, y, w, h, SWP_NOACTIVATE | SWP_NOZORDER)
+            if maximize:
+                user32.ShowWindow(hwnd, SW_MAXIMIZE)  # maximizes on the screen it is on
         fg = user32.GetForegroundWindow()
         if hwnds and previous_foreground and fg in hwnds:
             _give_focus_back(previous_foreground)
@@ -147,9 +152,13 @@ def _give_focus_back(hwnd):
         user32.AttachThreadInput(me, fg_thread, False)
 
 
-def start_placing(pid):
+def start_placing(pid, screen="laptop", maximize=False):
     """Remember the current foreground window and place Dolphin in the background."""
+    area = work_area(screen)
+    if not area:
+        print(f"{screen} screen not found; leaving the Dolphin window where it opens")
+        return None
     prev = user32.GetForegroundWindow()
-    t = threading.Thread(target=place_on_laptop, args=(pid, prev), daemon=True)
+    t = threading.Thread(target=place, args=(pid, prev, area, maximize), daemon=True)
     t.start()
     return t

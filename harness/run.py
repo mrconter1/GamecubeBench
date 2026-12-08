@@ -44,14 +44,14 @@ EmulationSpeed = 1.00000000
 """
 
 
-def prepare_user_dir():
+def prepare_user_dir(screen="laptop"):
     cfg = os.path.join(USER_DIR, "Config")
     os.makedirs(cfg, exist_ok=True)
     ini = os.path.join(cfg, "Dolphin.ini")
     if not os.path.exists(ini):
         with open(ini, "w", encoding="utf-8") as f:
             f.write(DOLPHIN_INI)
-    area = window.laptop_work_area()  # render window opens filling the laptop screen
+    area = window.work_area(screen)  # render window opens filling that screen
     if area:
         x, y, w, h = area
         for key, value in (("RenderWindowXPos", x), ("RenderWindowYPos", y), ("RenderWindowWidth", w),
@@ -225,6 +225,8 @@ def main():
     ap.add_argument("--stop-at-first-checkpoint", action="store_true")
     ap.add_argument("--human", action="store_true",
                     help="a person plays; nothing is sent to a model, everything is recorded")
+    ap.add_argument("--screen", choices=["laptop", "middle"], default="laptop",
+                    help="laptop: the laptop's own panel; middle: the primary monitor, maximized")
     ap.add_argument("--controls", choices=["pc", "keep"], default="keep",
                     help="pc: keyboard + mouse on GameCube port 1 (harness/controls/pc_gcpad.ini)")
     args = ap.parse_args()
@@ -261,7 +263,7 @@ def main():
     player = None if args.human else Player(args.model, goal, keep_images=args.keep_images,
                                             max_tokens=args.max_tokens, reasoning=args.reasoning)
 
-    prepare_user_dir()
+    prepare_user_dir(args.screen)
     if args.controls == "pc":
         apply_controls(os.path.join(HERE, "controls", "pc_gcpad.ini"))
         set_ini(os.path.join(USER_DIR, "Config", "Dolphin.ini"), "Interface", "LockCursor", "True")
@@ -279,7 +281,7 @@ def main():
            "--script", os.path.join(HERE, "dolphin_bridge.py")]
     print("starting:", " ".join(cmd))
     proc = subprocess.Popen(cmd, env=env)
-    window.start_placing(proc.pid)  # laptop screen, no focus
+    window.start_placing(proc.pid, args.screen, maximize=args.screen == "middle")  # no focus
 
     log = open(os.path.join(run_dir, "turns.jsonl"), "w", encoding="utf-8")
     try:
