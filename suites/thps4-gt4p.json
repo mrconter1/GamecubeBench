@@ -1,0 +1,13 @@
+{
+  "name": "Tony Hawk's Pro Skater 4 (Europe)",
+  "disc_id": "GT4P",
+  "game": "games/thps4/Tony Hawk's Pro Skater 4 (Europe).rvz",
+  "frame_ms": 20,
+  "source": "Set up 2026-12-09. PAL 50 Hz (measured ~50 frames/s). Start: career, first level, first talk prompt. Progress detection still to find (Pro Points, Cash, goals).",
+  "worlds": {},
+  "rooms": {},
+  "route": [],
+  "events": [],
+  "goal": "You are a skater in Tony Hawk's Pro Skater 4, career mode. Talk to the people with arrows over their heads to get goals, complete as many goals as you can and earn Pro Points. The game's prompts name GameCube buttons.",
+  "start_state": "runs/dev/states/thps4_start.sav"
+}
