@@ -86,8 +86,8 @@ const GAMES={"metroid-prime":{title:"Metroid Prime, frigate: points over 10 minu
   desc:"One point per room reached in route order, plus one per hangar step: each barrier node, the generator scan, each switch and the second barrier."},
  "simpsons-hit-and-run":{title:"The Simpsons: Hit & Run: points over 10 minutes",
   desc:"One point per new mission, plus one per new objective shown on screen."},
- "thps4":{title:"Tony Hawk's Pro Skater 4: points over 10 minutes",
-  desc:"One point per goal completed (the game's own goal count)."},
+ "thps4-gt4p":{title:"Tony Hawk's Pro Skater 4: points over 10 minutes",
+  desc:"One point per goal completed (the game's own goal count).", ylabel:"Goals completed", nosteplabels:true},
  "spider-man-2":{title:"Spider-Man 2: points over 10 minutes",
   desc:"One point per new chapter and one per Hero Points reward (any size)."}};
 let tab=location.hash.slice(1)||null; if(!tab){try{tab=localStorage.getItem('rtgb-tab')}catch(e){}}
@@ -107,7 +107,9 @@ function draw(runs){
   document.getElementById('chart').setAttribute('viewBox',`0 0 ${W} ${H}`);
   const X=t=>L+Math.min(t,XMAX)/XMAX*(W-L-R), Y=v=>H-B-v/ymax*(H-T-B);
   let s='';
-  for(let v=0;v<=ymax;v+=2) s+=`<line class="grid" x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="tick" x="${W-R+8}" y="${Y(v)+4}">${v}</text>`;
+  const g=GAMES[tab]||{};
+  s+=`<text class="tick" transform="translate(${W-R+27},${(T+H-B)/2}) rotate(90)" text-anchor="middle">${esc(g.ylabel||'Points')}</text>`;
+  for(let v=0;v<=ymax;v+=(ymax>12?2:1)) s+=`<line class="grid" x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="tick" x="${W-R+8}" y="${Y(v)+4}">${v}</text>`;
   for(let m=0;m<=10;m+=2) s+=`<text class="tick" x="${X(m*60)}" y="${H-B+18}" text-anchor="middle">${m} min</text>`;
   s+=`<line class="axis" x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}"/>`;
   const used=[], ends=[];
@@ -123,7 +125,7 @@ function draw(runs){
       const x=L-10, y=Y(p)+3;
       if(!used.some(u=>Math.abs(u[1]-y)<10 && Math.abs(u[0]-x)<200)){
         s+=`<line x1="${L-6}" x2="${X(t)}" y1="${Y(p)}" y2="${Y(p)}" stroke="${c}" stroke-opacity=".18" stroke-dasharray="2 3"/>`;
-        s+=`<text class="room" x="${x}" y="${y}" text-anchor="end" style="fill:${c}">${esc(short(lab))}</text>`; used.push([x,y]);
+        if(!g.nosteplabels) s+=`<text class="room" x="${x}" y="${y}" text-anchor="end" style="fill:${c}">${esc(short(lab))}</text>`; used.push([x,y]);
       }
       s+=`<circle class="hit" cx="${X(t)}" cy="${Y(p)}" r="9" data-tip="${esc(r.label+': '+(t/60).toFixed(1)+' min, '+p+' pts, '+short(lab))}"/>`;
       s+=`<circle cx="${X(t)}" cy="${Y(p)}" r="4" fill="${c}" stroke="var(--card)" stroke-width="2"/>`;
