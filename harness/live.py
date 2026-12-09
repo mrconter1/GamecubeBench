@@ -57,7 +57,8 @@ svg{width:100%;max-width:1120px;height:auto;display:block;background:var(--card)
 .grid{stroke:var(--grid)} .axis{stroke:var(--axis)} .tick{fill:var(--muted);font-size:11px}
 .lbl{fill:var(--fg);font-size:12px;font-weight:600;paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round} .room{fill:var(--muted);font-size:10px}
 .hit{fill:transparent}
-.legend{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;margin-top:12px;font-size:13px}
+#title{min-height:1.3em} p.muted:first-of-type{min-height:3em}
+.legend{min-height:46px;align-content:flex-start;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;margin-top:12px;font-size:13px}
 .legend i,.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 table{border-collapse:collapse;margin:20px auto 0;font-size:14px;text-align:left}
 td,th{padding:5px 10px;border-bottom:1px solid var(--grid)}
@@ -73,13 +74,13 @@ td,th{padding:5px 10px;border-bottom:1px solid var(--grid)}
 <p class="muted"><span class="live"></span>Live, updated every 2 s. <span id="desc"></span>
 Solid lines: human, dashed: models.</p>
 <div class="legend" id="legend"></div>
-<div class="wrap"><svg id="chart" viewBox="0 0 1120 470" role="img" aria-label="Points over time per run"></svg></div>
+<div class="wrap"><svg id="chart" viewBox="0 0 1120 620" role="img" aria-label="Points over time per run"></svg></div>
 <table id="table"></table>
 <p class="muted" id="stamp"></p>
 </main><div id="tip"></div>
 <script>
 const W=1120,L=330,R=230,T=16,B=40,XMAX=600;
-let H=470;
+const H=620;  // same chart height on every tab
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const short=l=>l.replace(/^room \d+: /,'');
 const GAMES={"metroid-prime":{title:"Metroid Prime, frigate: points over 10 minutes",
@@ -102,9 +103,7 @@ function tabs(all){
 }
 function draw(runs){
   const ymax=Math.max(4,...runs.map(r=>r.points))+2;
-  // at least 13 px per point, so every step keeps its name
-  H=Math.max(470, Math.round(ymax*13+T+B));
-  document.getElementById('chart').setAttribute('viewBox',`0 0 ${W} ${H}`);
+
   const X=t=>L+Math.min(t,XMAX)/XMAX*(W-L-R), Y=v=>H-B-v/ymax*(H-T-B);
   let s='';
   const g=GAMES[tab]||{};
