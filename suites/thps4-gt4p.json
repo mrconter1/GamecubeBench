@@ -3,11 +3,19 @@
   "disc_id": "GT4P",
   "game": "games/thps4/Tony Hawk's Pro Skater 4 (Europe).rvz",
   "frame_ms": 20,
-  "source": "Set up 2026-12-09. PAL 50 Hz (measured ~50 frames/s). Start: career, first level, first talk prompt. Progress detection still to find (Pro Points, Cash, goals).",
+  "source": "PAL 50 Hz. Progress = one point per cash increase (goals completed, gaps found). Goal text pointer is on the heap (moves), not used.",
   "worlds": {},
   "rooms": {},
   "route": [],
   "events": [],
   "goal": "You are a skater in Tony Hawk's Pro Skater 4, career mode. Talk to the people with arrows over their heads to get goals, complete as many goals as you can and earn Pro Points. The game's prompts name GameCube buttons.",
-  "start_state": "runs/dev/states/thps4_start.sav"
+  "start_state": "runs/dev/states/thps4_start.sav",
+  "room_tracker": {
+    "comment": "counter_addr: cash (u32), 0 -> 250 when the first goal was completed in Rasmus's run 20261209-100738. Pro Points look to be next to it (0x809C1B5C, 0 -> 1 at the same moment).",
+    "counter_addr": "0x809C1B64"
+  },
+  "counter": {
+    "name": "Cash",
+    "mode": "per_increase"
+  }
 }

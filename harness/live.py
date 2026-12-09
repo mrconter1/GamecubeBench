@@ -86,6 +86,8 @@ const GAMES={"metroid-prime":{title:"Metroid Prime, frigate: points over 10 minu
   desc:"One point per room reached in route order, plus one per hangar step: each barrier node, the generator scan, each switch and the second barrier."},
  "simpsons-hit-and-run":{title:"The Simpsons: Hit & Run: points over 10 minutes",
   desc:"One point per new mission, plus one per new objective shown on screen."},
+ "thps4":{title:"Tony Hawk's Pro Skater 4: points over 10 minutes",
+  desc:"One point per cash reward (goals completed, gaps found)."},
  "spider-man-2":{title:"Spider-Man 2: points over 10 minutes",
   desc:"One point per new chapter and one per Hero Points reward (any size)."}};
 let tab=location.hash.slice(1)||null; if(!tab){try{tab=localStorage.getItem('rtgb-tab')}catch(e){}}
