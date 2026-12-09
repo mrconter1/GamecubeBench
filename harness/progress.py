@@ -54,6 +54,7 @@ class Progress:
         self.counter_name, self.counter_unit = ct.get("name", "Score"), int(ct.get("unit", 1))
         self.counter_value = None
         self.counter_per_increase = ct.get("mode") == "per_increase"
+        self.counter_per_goal = ct.get("mode") == "per_goal"
         # Simpsons: only instruction-like texts count and names get the mission; other games take any text
         self.objective_verbs = suite.get("objective_filter", "") == "verbs"
         # Spider-Man 2: its hint text cycles through tips on a timer, so it is not progress
@@ -149,6 +150,14 @@ class Progress:
         self.counter_value = v if prev is None else max(prev, v)
         if prev is None or v <= prev:
             return []
+        if self.counter_per_goal:
+            # each step of the counter is one goal: "Goal 1", "Goal 2", ...
+            lines = []
+            for k in range(prev + 1, v + 1):
+                name = f"{self.counter_name.rstrip('s')} {k} completed"
+                self.events_done.append({"t_ms": t, "name": name})
+                lines.append(self._point(t, name))
+            return lines
         if self.counter_per_increase:
             # one step per increase, however large: "+90 hero points (180)"
             name = f"+{v - prev} {self.counter_name.lower()} ({v})"
