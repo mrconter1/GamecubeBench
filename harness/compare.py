@@ -61,7 +61,7 @@ def load_run(run_dir):
     events_tracked = any(m.get("type") in ("entities", "objective", "counter") for m in scoring)
     return {
         "dir": name, "model": cfg.get("model"), "human": bool(cfg.get("human")),
-        "suite": suite.get("name"), "suite_key": re.split(r"-g[a-z0-9]{5}", os.path.basename(cfg["suite"]))[0],
+        "suite": suite.get("name"), "suite_key": re.sub(r"-g[a-z0-9]{4,5}(-r[0-9]+)?$", "", os.path.basename(cfg["suite"])[:-5]),
         "timeline": [(t / 1000, p, label) for t, p, label in prog.timeline],
         "points": prog.points, "rooms": prog.step, "events": len(prog.events_done),
         "events_tracked": events_tracked,
