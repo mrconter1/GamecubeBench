@@ -154,7 +154,7 @@ class Progress:
             # each step of the counter is one goal: "Goal 1", "Goal 2", ...
             lines = []
             for k in range(prev + 1, v + 1):
-                name = f"{self.counter_name.rstrip('s')} {k} completed"
+                name = f"{self.counter_name} completed: {k}"
                 self.events_done.append({"t_ms": t, "name": name})
                 lines.append(self._point(t, name))
             return lines
