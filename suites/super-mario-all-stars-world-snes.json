@@ -20,5 +20,6 @@
     "name": "Score",
     "unit": 100,
     "scale": 10
-  }
+  },
+  "frame_scale": 3
 }

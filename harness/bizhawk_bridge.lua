@@ -248,7 +248,7 @@ while true do
   poll()
   if cfg.human then record_input() else
     apply_due()
-    joypad.set(pad_state(), 1)
+    joypad.set(pad_state())  -- keys carry "P1 ", so no controller number (that would expect bare names)
   end
   if emu.framecount() % 10 == 0 then read_counter() end
   if want_frame then

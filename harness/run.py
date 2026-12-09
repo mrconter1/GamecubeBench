@@ -84,7 +84,9 @@ def frame_to_png(header, payload, scale):
     else:
         raise ValueError(f"unexpected frame size {n} for {w}x{h}")
     if scale != 1.0:
-        img = img.resize((max(1, int(w * scale)), max(1, int(h * scale))), Image.BILINEAR)
+        # whole-number upscales keep pixel art sharp (each pixel becomes a clean block)
+        method = Image.NEAREST if scale > 1 and float(scale).is_integer() else Image.BILINEAR
+        img = img.resize((max(1, int(w * scale)), max(1, int(h * scale))), method)
     buf = io.BytesIO()
     img.save(buf, "PNG", optimize=False, compress_level=1)
     return buf.getvalue(), img
@@ -242,7 +244,8 @@ def main():
     ap.add_argument("--goal", default=None, help="defaults to the suite's goal")
     ap.add_argument("--minutes", type=float, default=10.0)
     ap.add_argument("--keep-images", type=int, default=4, help="screenshots kept in context")
-    ap.add_argument("--scale", type=float, default=1.0, help="resize frames before sending")
+    ap.add_argument("--scale", type=float, default=None,
+                    help="resize frames before sending (default: the suite's frame_scale, else 1)")
     ap.add_argument("--reasoning", choices=["minimal", "low", "medium", "high"], default=None)
     ap.add_argument("--max-tokens", type=int, default=2000)
     ap.add_argument("--save-frames", action="store_true")
@@ -328,6 +331,7 @@ def main():
         env["RTGB_HUMAN"] = "1"
         # (the controller picture is drawn by pad_overlay.py, not inside Dolphin)
     use_bizhawk = bool(suite and suite.get("emulator") == "bizhawk")
+    frame_scale = args.scale if args.scale is not None else float((suite or {}).get("frame_scale", 1.0))
     if use_bizhawk:
         import bizhawk
         bizhawk.prepare_config()
@@ -396,7 +400,7 @@ def main():
             turn += 1
             link.send({"type": "want_frame"})
             header, payload = link.wait_for("frame")
-            png, img = frame_to_png(header, payload, args.scale)
+            png, img = frame_to_png(header, payload, frame_scale)
             if args.save_frames:
                 img.save(os.path.join(run_dir, "frames", f"{turn:05d}_{header['frame_time_ms']}.png"))
 
