@@ -225,6 +225,16 @@ def _human_loop(link, proc, run_dir, check_rooms, inputs_log, states, t0, end, o
         time.sleep(0.05)
 
 
+def _same_suite(run_dir, suite):
+    """A running run counts as a duplicate only for the same game."""
+    try:
+        with open(os.path.join(run_dir, "config.json"), encoding="utf-8") as f:
+            other = json.load(f).get("suite")
+    except (OSError, ValueError):
+        return True
+    return os.path.basename(str(other)) == os.path.basename(str(suite))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--game", default=None, help="path to .iso/.rvz/.gcm/.dol (default: the suite's game)")
@@ -283,7 +293,8 @@ def main():
         if (d.endswith(args.model.replace("/", "_")) and not args.human
                 and not os.path.exists(os.path.join(rd, "progress.json"))
                 and time.time() - os.path.getmtime(os.path.join(rd, "turns.jsonl") if os.path.exists(
-                    os.path.join(rd, "turns.jsonl")) else rd) < 120):
+                    os.path.join(rd, "turns.jsonl")) else rd) < 120
+                and _same_suite(rd, args.suite)):
             raise SystemExit(f"{args.model} is already running in runs/{d}; not starting a second one")
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     run_dir = os.path.join(ROOT, "runs", f"{stamp}-{args.model.replace('/', '_')}")
