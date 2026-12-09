@@ -45,7 +45,8 @@ def load_run(run_dir):
     if not scoring:
         return None
     rooms = [m for m in scoring if m.get("type", "room") == "room"]
-    start = rooms[0]["frame_time_ms"] - 50 if rooms else 0
+    start = (rooms[0]["frame_time_ms"] - 50 if rooms
+             else min(m["frame_time_ms"] for m in scoring) - 50)  # games without rooms: first scoring message
     prog = Progress(suite, start)
     for m in scoring:
         m.setdefault("type", "room")

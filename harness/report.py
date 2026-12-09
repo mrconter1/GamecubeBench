@@ -84,7 +84,9 @@ def build(run_dir, live=False):
     suite = load_suite(cfg["suite"]) if cfg.get("suite") else None
 
     rooms = [m for m in scoring if m.get("type", "room") == "room"]
-    start_ms = rooms[0]["frame_time_ms"] - 50 if rooms else (turns[0]["frame"]["frame_time_ms"] if turns else 0)
+    start_ms = (rooms[0]["frame_time_ms"] - 50 if rooms else
+                min(m["frame_time_ms"] for m in scoring) - 50 if scoring else
+                (turns[0]["frame"]["frame_time_ms"] if turns else 0))
     prog = Progress(suite, start_ms) if suite else None
     if prog:
         for m in scoring:

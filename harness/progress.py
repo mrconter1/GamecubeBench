@@ -52,6 +52,7 @@ class Progress:
         self.objectives_seen = set()  # (mission script, objective text)
         ct = suite.get("counter", {})
         self.counter_name, self.counter_unit = ct.get("name", "Score"), int(ct.get("unit", 1))
+        self.counter_scale = int(ct.get("scale", 1))  # stored value x scale = value shown in the game
         self.counter_value = None
         self.counter_per_increase = ct.get("mode") == "per_increase"
         self.counter_per_goal = ct.get("mode") == "per_goal"
@@ -166,7 +167,7 @@ class Progress:
         gained = v // self.counter_unit - prev // self.counter_unit
         lines = []
         for k in range(1, gained + 1):
-            name = f"{self.counter_name} {(prev // self.counter_unit + k) * self.counter_unit}"
+            name = f"{self.counter_name} {(prev // self.counter_unit + k) * self.counter_unit * self.counter_scale:,}"
             self.events_done.append({"t_ms": t, "name": name})
             lines.append(self._point(t, name))
         return lines

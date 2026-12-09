@@ -10,7 +10,7 @@ import urllib.request
 
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 
-SYSTEM_PROMPT = """You are playing a Nintendo GameCube game in real time through a controller.
+SYSTEM_PROMPT = """You are playing a {console} game in real time through a controller.
 
 How this works:
 - The game NEVER pauses. While you think, it keeps running at normal speed.
@@ -26,9 +26,7 @@ How this works:
   mentions the same button or stick.
 - Buttons stay held until released (a hold without "to" never ends by itself).
 
-Controller: buttons A, B, X, Y, Z, Start, Up, Down, Left, Right (D-pad), L, R.
-Sticks: MAIN (movement) and C (camera), x and y from -1.0 to 1.0
-(x: -1 left, +1 right; y: -1 down, +1 up). A stick returns to centre at "to".
+{controller}
 
 Answer with ONLY a JSON object, no other text:
 {
@@ -45,6 +43,15 @@ Your goal: {goal}
 """
 
 
+GAMECUBE_CONTROLLER = """Controller: buttons A, B, X, Y, Z, Start, Up, Down, Left, Right (D-pad), L, R.
+Sticks: MAIN (movement) and C (camera), x and y from -1.0 to 1.0
+(x: -1 left, +1 right; y: -1 down, +1 up). A stick returns to centre at "to"."""
+
+SNES_CONTROLLER = """Controller (Super Nintendo): buttons A, B, X, Y, L, R, Start, Select,
+Up, Down, Left, Right (D-pad). There are no analog sticks; a "MAIN" stick action
+is turned into the D-pad (x: -1 left, +1 right; y: -1 down, +1 up)."""
+
+
 def load_env(path):
     if not os.path.exists(path):
         return
@@ -57,7 +64,8 @@ def load_env(path):
 
 
 class Player:
-    def __init__(self, model, goal, keep_images=4, max_tokens=800, reasoning=None):
+    def __init__(self, model, goal, keep_images=4, max_tokens=800, reasoning=None,
+                 console="Nintendo GameCube", controller=GAMECUBE_CONTROLLER):
         self.model = model
         self.keep_images = keep_images
         self.max_tokens = max_tokens
@@ -65,7 +73,9 @@ class Player:
         self.key = os.environ.get("OPENROUTER_API_KEY")
         if not self.key:
             raise SystemExit("OPENROUTER_API_KEY missing: put it in .env")
-        self.messages = [{"role": "system", "content": SYSTEM_PROMPT.replace("{goal}", goal)}]
+        prompt = (SYSTEM_PROMPT.replace("{goal}", goal).replace("{console}", console)
+                  .replace("{controller}", controller))
+        self.messages = [{"role": "system", "content": prompt}]
 
     def _trim_images(self):
         """Memory lives in the context, but only the newest frames keep their pixels."""

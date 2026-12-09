@@ -170,7 +170,8 @@ end
 local function read_counter()
   if not cfg.counter_addr then return end
   local v
-  if (cfg.counter_size or 1) == 2 then v = mainmemory.read_u16_le(cfg.counter_addr)
+  if cfg.counter_size == 3 then v = mainmemory.read_u24_be(cfg.counter_addr)
+  elseif (cfg.counter_size or 1) == 2 then v = mainmemory.read_u16_le(cfg.counter_addr)
   else v = mainmemory.read_u8(cfg.counter_addr) end
   if v ~= last_counter then
     last_counter = v

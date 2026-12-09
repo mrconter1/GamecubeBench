@@ -89,6 +89,8 @@ const GAMES={"metroid-prime":{title:"Metroid Prime, frigate: points over 10 minu
   desc:"One point per new mission, plus one per new objective shown on screen."},
  "thps4-gt4p":{title:"Tony Hawk's Pro Skater 4: points over 10 minutes",
   desc:"One point per goal completed (the game's own goal count).", ylabel:"Goals completed", nosteplabels:true},
+ "super-mario-all-stars-world-snes":{title:"Super Mario Bros. 3: points over 10 minutes",
+  desc:"One point per 1,000 score, counted when a level is finished.", ylabel:"Score (x1,000)", nosteplabels:true},
  "spider-man-2":{title:"Spider-Man 2: points over 10 minutes",
   desc:"One point per new chapter and one per Hero Points reward (any size)."}};
 let tab=location.hash.slice(1)||null; if(!tab){try{tab=localStorage.getItem('rtgb-tab')}catch(e){}}

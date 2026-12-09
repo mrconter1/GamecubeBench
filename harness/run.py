@@ -305,8 +305,12 @@ def main():
         json.dump(vars(args) | {"game": game}, f, indent=2)
 
     goal = args.goal or (suite or {}).get("goal") or "Play the game and make as much progress as you can."
-    player = None if args.human else Player(args.model, goal, keep_images=args.keep_images,
-                                            max_tokens=args.max_tokens, reasoning=args.reasoning)
+    import model as model_mod
+    snes = bool(suite and suite.get("pad") == "snes")
+    player = None if args.human else Player(
+        args.model, goal, keep_images=args.keep_images, max_tokens=args.max_tokens, reasoning=args.reasoning,
+        console="Super Nintendo" if snes else "Nintendo GameCube",
+        controller=model_mod.SNES_CONTROLLER if snes else model_mod.GAMECUBE_CONTROLLER)
 
     prepare_user_dir(args.screen)
     if args.controls == "pc":
