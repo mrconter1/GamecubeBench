@@ -180,7 +180,7 @@ def apply_controls(mapping_path):
 
 def human_session(link, proc, run_dir, minutes, check_rooms, overlay=None):
     """A person plays with their own controls. Records scoring events, every
-    controller change, a screenshot each second and a save state every 30 s."""
+    controller change, a screenshot each second and a save state every 10 s."""
     states = os.path.join(run_dir, "states")
     os.makedirs(states, exist_ok=True)
     inputs_log = open(os.path.join(run_dir, "inputs.jsonl"), "w", encoding="utf-8")
@@ -197,7 +197,7 @@ def human_session(link, proc, run_dir, minutes, check_rooms, overlay=None):
 
 
 def _human_loop(link, proc, run_dir, check_rooms, inputs_log, states, t0, end, overlay=None):
-    next_shot, next_state, next_note = t0, t0 + 30, t0 + 60
+    next_shot, next_state, next_note = t0, t0 + 10, t0 + 60
     pressed = {}
     while time.time() < end and proc.poll() is None:
         check_rooms()
@@ -218,7 +218,7 @@ def _human_loop(link, proc, run_dir, check_rooms, inputs_log, states, t0, end, o
             path = os.path.join(states, f"{int(now - t0):04d}s.sav")
             link.send({"type": "save_state", "path": path})
             link.wait_for("dev_result", timeout_s=30)
-            next_state += 30
+            next_state += 10
         if now >= next_note:
             print(f"{(end - now) / 60:.0f} min left", flush=True)
             next_note += 60
