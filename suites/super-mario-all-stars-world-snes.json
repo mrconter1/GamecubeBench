@@ -1,0 +1,14 @@
+{
+  "name": "Super Mario All-Stars + Super Mario World (USA)",
+  "emulator": "bizhawk",
+  "pad": "snes",
+  "game": "games/super-mario-all-stars-world/Super Mario All-Stars + Super Mario World (USA).sfc",
+  "frame_ms": 16.6389,
+  "source": "SNES via BizHawk 2.11.1 (snes9x core), NTSC 60.0988 Hz. Set up 2026-12-09; progress detection to be found from the first human run. Start state: SMB3 World 1 map at the start position, from Rasmus's free play (save at 90 s).",
+  "worlds": {},
+  "rooms": {},
+  "route": [],
+  "events": [],
+  "goal": "You are playing Super Mario Bros. 3 (Super Mario All-Stars) on a Super Nintendo controller (A, B, X, Y, L, R, Start, Select, D-pad; the MAIN stick acts as the D-pad). You start on the World 1 map. Enter levels and beat as many as you can.",
+  "start_state": "runs/dev/states/smb3_map_start.State"
+}
