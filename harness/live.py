@@ -50,24 +50,24 @@ PAGE = r"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1a19;--card:#222221;--fg:#f0efec;--muted:#c3c2b7;--grid:#2e2e2c;--axis:#4a4a47;__DARK__}}
 :root[data-theme="dark"]{--bg:#1a1a19;--card:#222221;--fg:#f0efec;--muted:#c3c2b7;--grid:#2e2e2c;--axis:#4a4a47;__DARK__}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}
-main{max-width:1160px;margin:0 auto;padding:24px 16px;text-align:center}
-h1{font-size:22px;margin:0 0 4px} .muted{color:var(--muted)}
+main{max-width:1600px;margin:0 auto;padding:16px 16px 24px;text-align:center}
+h1{font-size:clamp(18px,2vw,22px);margin:0 0 2px} .muted{color:var(--muted)}
 .wrap{display:flex;justify-content:center}
-svg{width:100%;max-width:1120px;height:auto;display:block;background:var(--card);border:1px solid var(--grid);border-radius:8px;margin-top:12px}
+svg{width:100%;height:auto;box-sizing:border-box;display:block;background:var(--card);border:1px solid var(--grid);border-radius:8px;margin-top:12px}
 .grid{stroke:var(--grid)} .axis{stroke:var(--axis)} .tick{fill:var(--muted);font-size:11px}
 .lbl{fill:var(--fg);font-size:12px;font-weight:600;paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round} .room{fill:var(--muted);font-size:10px}
 .hit{fill:transparent}
 .run,.lbl,.legend span{transition:opacity .15s} .lbl,.legend span{cursor:default}
 svg.focus .run:not(.on),svg.focus .lbl:not(.on),.legend.focus span:not(.on){opacity:.18}
 svg.focus .run.on path{stroke-width:4px}
-#title{min-height:1.3em} p.muted:first-of-type{min-height:3em}
-.legend{min-height:46px;align-content:flex-start;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;margin-top:12px;font-size:13px}
+#title{min-height:1.3em} p.muted:first-of-type{font-size:13px;max-width:900px;margin:0 auto}
+.legend[hidden]{display:none} .legend{align-content:flex-start;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;margin-top:12px;font-size:13px}
 .legend i,.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-table{border-collapse:collapse;margin:20px auto 0;font-size:14px;text-align:left}
+.tablewrap{overflow-x:auto;margin-top:20px} table{border-collapse:collapse;margin:0 auto;font-size:14px;text-align:left;white-space:nowrap}
 td,th{padding:5px 10px;border-bottom:1px solid var(--grid)}
 #tip{position:fixed;pointer-events:none;background:var(--fg);color:var(--bg);padding:4px 8px;border-radius:4px;font-size:13px;display:none}
-.tabs{display:flex;justify-content:center;gap:8px;margin-bottom:16px}
-.tabs button{font:inherit;padding:6px 16px;border-radius:999px;border:1px solid var(--grid);background:var(--card);color:var(--fg);cursor:pointer}
+.tabs{display:flex;justify-content:safe center;gap:8px;margin-bottom:12px;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}
+.tabs button{font:inherit;font-size:14px;white-space:nowrap;flex:none;padding:5px 14px;border-radius:999px;border:1px solid var(--grid);background:var(--card);color:var(--fg);cursor:pointer}
 .tabs button[aria-selected="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .live{display:inline-block;width:8px;height:8px;border-radius:50%;background:#0ca30c;margin-right:6px;animation:p 1.5s infinite}
 @keyframes p{50%{opacity:.3}}
@@ -78,12 +78,31 @@ td,th{padding:5px 10px;border-bottom:1px solid var(--grid)}
 Solid lines: human, dashed: models.</p>
 <div class="legend" id="legend"></div>
 <div class="wrap"><svg id="chart" viewBox="0 0 1120 620" role="img" aria-label="Points over time per run"></svg></div>
-<table id="table"></table>
+<div class="tablewrap"><table id="table"></table></div>
 <p class="muted" id="stamp"></p>
 </main><div id="tip"></div>
 <script>
-const W=1120,L=330,R=230,T=16,B=40,XMAX=600;
-const H=620;  // same chart height on every tab
+// The chart is drawn at the size it is shown, so text stays the same size on every
+// screen: as wide as the page, as tall as what is left of the window (300-720 px).
+// The margins for room names (left) and run names (right) are measured from the
+// text; on a narrow screen both go and the legend above the chart takes over.
+let W=1120,L=330,R=230,H=620; const T=16,B=40,XMAX=600;
+const LBLF='600 12px system-ui,sans-serif', ROOMF='10px system-ui,sans-serif';
+const ctx2d=document.createElement('canvas').getContext('2d');
+const tw=(t,f)=>{ctx2d.font=f;return ctx2d.measureText(t).width};
+const fit=(t,f,w)=>{if(tw(t,f)<=w)return t;while(t.length>1&&tw(t+'…',f)>w)t=t.slice(0,-1);return t+'…'};
+const lblText=r=>`${r.label}: ${r.points}${r.running?' ●':''}`;
+function layout(runs,g){
+  W=Math.max(280,Math.floor(document.querySelector('.wrap').clientWidth));
+  const wide=W>=720;
+  document.getElementById('legend').hidden=wide;
+  R=wide?Math.min(Math.max(60,...runs.map(r=>tw(lblText(r),LBLF)))+44,W*0.28):34;
+  const rooms=g.nosteplabels?[]:runs.flatMap(r=>r.timeline.slice(1).map(x=>short(x[2])));
+  L=wide&&rooms.length?Math.min(Math.max(...rooms.map(t=>tw(t,ROOMF)))+18,W*0.24):24;
+  const top=document.getElementById('chart').getBoundingClientRect().top+scrollY;
+  H=Math.round(Math.max(300,Math.min(W*0.62,innerHeight-top-16,720)));
+  return wide;
+}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const short=l=>l.replace(/^room \d+: /,'');
 const GAMES={"metroid-prime":{title:"Metroid Prime, frigate: points over 10 minutes",
@@ -108,12 +127,13 @@ function tabs(all){
 }
 function draw(runs){
   const ymax=Math.max(4,...runs.map(r=>r.points))+2;
-
+  const wide=layout(runs,GAMES[tab]||{});
   const X=t=>L+Math.min(t,XMAX)/XMAX*(W-L-R), Y=v=>H-B-v/ymax*(H-T-B);
   let s='';
   const g=GAMES[tab]||{};
-  s+=`<text class="tick" transform="translate(${W-R+27},${(T+H-B)/2}) rotate(90)" text-anchor="middle">${esc(g.ylabel||'Points')}</text>`;
-  for(let v=0;v<=ymax;v+=(ymax>12?2:1)) s+=`<line class="grid" x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="tick" x="${W-R+8}" y="${Y(v)+4}">${v}</text>`;
+  if(wide) s+=`<text class="tick" transform="translate(${W-R+27},${(T+H-B)/2}) rotate(90)" text-anchor="middle">${esc(g.ylabel||'Points')}</text>`;
+  const ystep=[1,2,5,10,20,50].find(k=>k*(H-T-B)/ymax>=18)||100;  // tick labels at least 18 px apart
+  for(let v=0;v<=ymax;v+=ystep) s+=`<line class="grid" x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="tick" x="${W-R+8}" y="${Y(v)+4}">${v}</text>`;
   for(let m=0;m<=10;m+=2) s+=`<text class="tick" x="${X(m*60)}" y="${H-B+18}" text-anchor="middle">${m} min</text>`;
   s+=`<line class="axis" x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}"/>`;
   const used=[], ends=[];
@@ -132,7 +152,7 @@ function draw(runs){
       const x=L-10, y=Y(p)+3;
       if(!used.some(u=>Math.abs(u[1]-y)<10 && Math.abs(u[0]-x)<200)){
         s+=`<line x1="${L-6}" x2="${X(t)}" y1="${Y(p)}" y2="${Y(p)}" stroke="${c}" stroke-opacity=".18" stroke-dasharray="2 3"/>`;
-        if(!g.nosteplabels) s+=`<text class="room" x="${x}" y="${y}" text-anchor="end" style="fill:${c}">${esc(short(lab))}</text>`; used.push([x,y]);
+        if(!g.nosteplabels&&wide) s+=`<text class="room" x="${x}" y="${y}" text-anchor="end" style="fill:${c}">${esc(fit(short(lab),ROOMF,L-16))}</text>`; used.push([x,y]);
       }
       s+=`<circle class="hit" cx="${X(t)}" cy="${Y(p)}" r="9" data-tip="${esc(r.label+': '+(t/60).toFixed(1)+' min, '+p+' pts, '+short(lab))}"/>`;
       s+=`<circle cx="${X(t)}" cy="${Y(p)}" r="4" fill="${c}" stroke="var(--card)" stroke-width="2"/>`;
@@ -146,10 +166,11 @@ function draw(runs){
   let prev=-1e9;
   const placed=ranked.map(({r,i})=>{ const y=Math.max(Y(r.points)+4, prev+15); prev=y; return {r,i,y}; });
   const overflow=Math.max(0, prev-(H-4)); // keep the last one inside the picture
-  placed.forEach(({r,i,y})=>{
-    s+=`<text class="lbl${i===focus?' on':''}" data-r="${i}" x="${W-R+34}" y="${y-overflow}" style="fill:var(--s${i%8})">${esc(r.label)}: ${r.points}${r.running?' ●':''}</text>`;
+  if(wide) placed.forEach(({r,i,y})=>{
+    s+=`<text class="lbl${i===focus?' on':''}" data-r="${i}" x="${W-R+34}" y="${y-overflow}" style="fill:var(--s${i%8})"><title>${esc(lblText(r))}</title>${esc(fit(lblText(r),LBLF,R-38))}</text>`;
   });
   const chart=document.getElementById('chart');
+  chart.setAttribute('viewBox',`0 0 ${W} ${H}`);
   chart.innerHTML=s; chart.classList.toggle('focus',focus!=null);
   document.querySelectorAll('.hit').forEach(el=>{
     el.onmouseenter=()=>{tip.textContent=el.dataset.tip;tip.style.display='block'};
