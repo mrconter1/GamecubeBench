@@ -78,7 +78,18 @@ class Player:
         self.messages = [{"role": "system", "content": prompt}]
 
     def _trim_images(self):
-        """Memory lives in the context, but only the newest frames keep their pixels."""
+        """Memory lives in the context, but only the newest frames keep their pixels.
+
+        Trimming in batches keeps the prompt cache working: OpenRouter/OpenAI only
+        reuse a cached prompt when the new prompt extends the old one unchanged, and
+        removing one old screenshot every turn changed the history every turn (0 cache
+        hits in run 20261212-123515). So screenshots pile up to 2*keep_images - 1
+        and are then cut back to keep_images in one go; between cuts every prompt
+        extends the previous one."""
+        with_img = [m for m in self.messages if m["role"] == "user" and isinstance(m["content"], list)
+                    and any(p.get("type") == "image_url" for p in m["content"])]
+        if len(with_img) <= max(1, 2 * self.keep_images - 1):
+            return
         seen = 0
         for m in reversed(self.messages):
             if m["role"] != "user" or not isinstance(m["content"], list):
