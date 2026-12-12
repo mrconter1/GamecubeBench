@@ -1,12 +1,12 @@
-# RealtimeGameBench
+# GamecubeBench
 
-A benchmark where AI models play console games in real time, under the same
+A benchmark where AI models play Nintendo GameCube games in real time, under the same
 conditions as a human: they see only the screen, the game never waits for
 them, and they act through a controller.
 
-The first target is the Nintendo GameCube through the Dolphin emulator
-(Felk's Python scripting build), but nothing in the rules is tied to one
-console.
+Games run in the Dolphin emulator (Felk's Python scripting build). The
+benchmark is GameCube only (named GamecubeBench on 2026-12-12, formerly
+RealtimeGameBench).
 
 ## The rules
 

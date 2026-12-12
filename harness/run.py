@@ -1,4 +1,4 @@
-"""RealtimeGameBench harness: one model plays one game in real time.
+"""GamecubeBench harness: one model plays one game in real time.
 
     python harness/run.py --game games/mygame.iso --goal "Finish the first level"
 

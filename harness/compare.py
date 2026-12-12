@@ -154,7 +154,7 @@ def main():
     dark_vars = ";".join(f"{n}:{d}" for n, _, d in css_vars)
     page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">{'<meta http-equiv="refresh" content="20">' if args.live else ''}
-<link rel="icon" href="data:image/svg+xml,{FAVICON}"><title>Run comparison</title>
+<link rel="icon" href="data:image/svg+xml,{FAVICON}"><title>GamecubeBench comparison</title>
 <style>
 :root{{--bg:#fcfcfb;--card:#ffffff;--fg:#0b0b0b;--muted:#52514e;--grid:#e6e5e1;--axis:#bdbcb7;{light_vars}}}
 @media (prefers-color-scheme:dark){{:root:not([data-theme="light"]){{--bg:#1a1a19;--card:#222221;--fg:#f0efec;--muted:#c3c2b7;--grid:#2e2e2c;--axis:#4a4a47;{dark_vars}}}}}

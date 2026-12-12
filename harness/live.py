@@ -44,7 +44,7 @@ def all_runs():
 
 PAGE = r"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="data:image/svg+xml,__FAVICON__"><title>Live comparison</title>
+<link rel="icon" href="data:image/svg+xml,__FAVICON__"><title>GamecubeBench live</title>
 <style>
 :root{--bg:#fcfcfb;--card:#ffffff;--fg:#0b0b0b;--muted:#52514e;--grid:#e6e5e1;--axis:#bdbcb7;__LIGHT__}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1a19;--card:#222221;--fg:#f0efec;--muted:#c3c2b7;--grid:#2e2e2c;--axis:#4a4a47;__DARK__}}

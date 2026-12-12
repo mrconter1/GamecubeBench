@@ -1,4 +1,4 @@
-"""OpenRouter client and prompt for the realtime game benchmark."""
+"""OpenRouter client and prompt for GamecubeBench."""
 
 import base64
 import json
@@ -115,7 +115,7 @@ class Player:
         req = urllib.request.Request(
             OPENROUTER_URL, data=json.dumps(body).encode("utf-8"),
             headers={"Authorization": f"Bearer {self.key}", "Content-Type": "application/json",
-                     "X-Title": "RealtimeGameBench"})
+                     "X-Title": "GamecubeBench"})
         t0 = time.perf_counter()
         try:
             with urllib.request.urlopen(req, timeout=120) as r:
