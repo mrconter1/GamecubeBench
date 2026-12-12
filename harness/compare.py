@@ -63,6 +63,14 @@ def load_run(run_dir):
         names = [int(f[:-4]) for f in os.listdir(frames_dir) if f[:-4].isdigit()]
         ends += names
     duration_s = (max(ends) - start) / 1000 if ends else 0
+    full_s = cfg.get("minutes", 10) * 60
+    if (not cfg.get("human") and os.path.exists(os.path.join(run_dir, "progress.json"))
+            and not any(m.get("end_ms") for m in [json.load(open(os.path.join(run_dir, "progress.json"), encoding="utf-8"))])
+            and full_s - 60 <= duration_s < full_s):
+        # Model runs before 2026-12-12 stopped on the wall clock while the emulator
+        # ran slightly slow, so their last answer landed at ~9.4-9.9 game minutes.
+        # They did play the whole run, so they are shown at their full length.
+        duration_s = full_s
     name = os.path.basename(run_dir)
     events_tracked = any(m.get("type") in ("entities", "objective", "counter") for m in scoring)
     return {
