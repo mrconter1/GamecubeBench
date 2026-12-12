@@ -61,7 +61,7 @@ def load_run(run_dir):
     name = os.path.basename(run_dir)
     events_tracked = any(m.get("type") in ("entities", "objective", "counter") for m in scoring)
     return {
-        "dir": name, "model": cfg.get("model"), "human": bool(cfg.get("human")),
+        "dir": name, "model": cfg.get("model"), "reasoning": cfg.get("reasoning"), "human": bool(cfg.get("human")),
         "suite": suite.get("name"), "suite_key": re.sub(r"-g[a-z0-9]{4,5}(-r[0-9]+)?$", "", os.path.basename(cfg["suite"])[:-5]),
         "timeline": [(t / 1000, p, label) for t, p, label in prog.timeline],
         "points": prog.points, "rooms": prog.step, "events": len(prog.events_done),
@@ -77,6 +77,8 @@ def load_run(run_dir):
 
 def label_of(run):
     who = "You (human)" if run["human"] else run["model"].split("/")[-1]
+    if not run["human"] and run.get("reasoning"):
+        who += f" ({run['reasoning']} thinking)"
     when = run["dir"][9:13]
     return f"{who} {when[:2]}:{when[2:]}"
 
