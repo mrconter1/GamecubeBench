@@ -57,6 +57,9 @@ svg{width:100%;max-width:1120px;height:auto;display:block;background:var(--card)
 .grid{stroke:var(--grid)} .axis{stroke:var(--axis)} .tick{fill:var(--muted);font-size:11px}
 .lbl{fill:var(--fg);font-size:12px;font-weight:600;paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round} .room{fill:var(--muted);font-size:10px}
 .hit{fill:transparent}
+.run,.lbl,.legend span{transition:opacity .15s} .lbl,.legend span{cursor:default}
+svg.focus .run:not(.on),svg.focus .lbl:not(.on),.legend.focus span:not(.on){opacity:.18}
+svg.focus .run.on path{stroke-width:4px}
 #title{min-height:1.3em} p.muted:first-of-type{min-height:3em}
 .legend{min-height:46px;align-content:flex-start;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;margin-top:12px;font-size:13px}
 .legend i,.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
@@ -98,7 +101,7 @@ function tabs(all){
   const keys=[...new Set(all.map(r=>r.suite_key))];
   if(!keys.includes(tab)) tab=keys[0];
   document.getElementById('tabs').innerHTML=keys.map(k=>`<button role="tab" aria-selected="${k===tab}" data-k="${k}">${esc((all.find(r=>r.suite_key===k)||{}).suite||k)}</button>`).join('');
-  document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.k;try{localStorage.setItem('rtgb-tab',tab)}catch(e){};tick()});
+  document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.k;focus=null;try{localStorage.setItem('rtgb-tab',tab)}catch(e){};tick()});
   const g=GAMES[tab]||{title:'Points over 10 minutes',desc:''};
   document.getElementById('title').textContent=g.title; document.getElementById('desc').textContent=g.desc;
   return all.filter(r=>r.suite_key===tab);
@@ -114,8 +117,11 @@ function draw(runs){
   for(let m=0;m<=10;m+=2) s+=`<text class="tick" x="${X(m*60)}" y="${H-B+18}" text-anchor="middle">${m} min</text>`;
   s+=`<line class="axis" x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}"/>`;
   const used=[], ends=[];
-  runs.forEach((r,i)=>{
-    const c=`var(--s${i%8})`, tl=r.timeline;
+  // the hovered run is drawn last so its line sits on top of the others
+  const order=runs.map((r,i)=>i).sort((a,b)=>(a===focus)-(b===focus));
+  order.forEach(i=>{
+    const r=runs[i], c=`var(--s${i%8})`, tl=r.timeline;
+    s+=`<g class="run${i===focus?' on':''}">`;
     let d=`M${X(0)},${Y(0)}`;
     for(const [t,p] of tl.slice(1)) d+=` H${X(t)} V${Y(p)}`;
     d+=` H${X(r.duration_s)}`;
@@ -132,7 +138,7 @@ function draw(runs){
       s+=`<circle cx="${X(t)}" cy="${Y(p)}" r="4" fill="${c}" stroke="var(--card)" stroke-width="2"/>`;
     }
     // ball at the end of the line (where the run is now, or where it stopped)
-    s+=`<circle cx="${X(r.duration_s)}" cy="${Y(r.points)}" r="7" fill="${c}" stroke="var(--card)" stroke-width="2.5"/>`;
+    s+=`<circle cx="${X(r.duration_s)}" cy="${Y(r.points)}" r="7" fill="${c}" stroke="var(--card)" stroke-width="2.5"/></g>`;
   });
   const ranked=runs.map((r,i)=>({r,i})).sort((a,b)=>b.r.points-a.r.points||a.r.duration_s-b.r.duration_s);
   // names in the right margin, in score order top to bottom, each as close to its
@@ -141,20 +147,32 @@ function draw(runs){
   const placed=ranked.map(({r,i})=>{ const y=Math.max(Y(r.points)+4, prev+15); prev=y; return {r,i,y}; });
   const overflow=Math.max(0, prev-(H-4)); // keep the last one inside the picture
   placed.forEach(({r,i,y})=>{
-    s+=`<text class="lbl" x="${W-R+34}" y="${y-overflow}" style="fill:var(--s${i%8})">${esc(r.label)}: ${r.points}${r.running?' ●':''}</text>`;
+    s+=`<text class="lbl${i===focus?' on':''}" data-r="${i}" x="${W-R+34}" y="${y-overflow}" style="fill:var(--s${i%8})">${esc(r.label)}: ${r.points}${r.running?' ●':''}</text>`;
   });
-  document.getElementById('chart').innerHTML=s;
+  const chart=document.getElementById('chart');
+  chart.innerHTML=s; chart.classList.toggle('focus',focus!=null);
   document.querySelectorAll('.hit').forEach(el=>{
     el.onmouseenter=()=>{tip.textContent=el.dataset.tip;tip.style.display='block'};
     el.onmousemove=e=>{tip.style.left=(e.clientX+12)+'px';tip.style.top=(e.clientY+12)+'px'};
     el.onmouseleave=()=>{tip.style.display='none'};
   });
-  document.getElementById('legend').innerHTML=ranked.map(({r,i},k)=>`<span><i style="background:var(--s${i%8})"></i>${k+1}. ${esc(r.label)}: <b>${r.points}</b></span>`).join('');
+  document.getElementById('legend').classList.toggle('focus',focus!=null);
+  document.getElementById('legend').innerHTML=ranked.map(({r,i},k)=>`<span data-r="${i}"${i===focus?' class="on"':''}><i style="background:var(--s${i%8})"></i>${k+1}. ${esc(r.label)}: <b>${r.points}</b></span>`).join('');
   document.getElementById('table').innerHTML='<tr><th>Run</th><th>Points</th><th>Rooms</th><th>Events</th><th>Furthest room</th><th>First checkpoint</th><th>Length</th><th>Answers / cost</th></tr>'+
     ranked.map(({r,i})=>`<tr><td><i class="sw" style="background:var(--s${i%8})"></i>${esc(r.label)}</td><td>${r.points}</td><td>${r.rooms}</td><td>${r.events_tracked?r.events:'not tracked'}</td><td>${esc(r.furthest)}</td><td>${r.first_ms==null?'-':Math.round(r.first_ms/1000)+' s'}</td><td>${(r.duration_s/60).toFixed(1)} min${r.running?' (running)':r.stopped?' (stopped)':''}</td><td>${r.human?'':r.answers+' / $'+r.cost.toFixed(2)}</td></tr>`).join('');
   document.getElementById('stamp').textContent='Last update '+new Date().toLocaleTimeString();
 }
 const tip=document.getElementById('tip');
+// Hovering a run's name (right of the chart, or in the legend above) lights up its
+// line and dims the rest. The chart is redrawn every 100 ms, so the hovered run is
+// kept in a variable and found by delegation rather than on the replaced elements.
+let focus=null;
+function hover(e){const el=e.target.closest&&e.target.closest('#chart [data-r],#legend [data-r]'); const f=el?+el.dataset.r:null;
+  if(f!==focus){focus=f; frame()}}
+// listened on the whole document: mouseleave does not fire reliably once the
+// element under the pointer has been replaced by a redraw
+document.addEventListener('mousemove',hover);
+document.documentElement.addEventListener('mouseleave',()=>{if(focus!=null){focus=null;frame()}});
 let last=null, fetchedAt=0;
 function frame(){
   if(!last) return;
