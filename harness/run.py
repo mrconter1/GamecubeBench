@@ -372,16 +372,22 @@ def main():
                 area = window.work_area(args.screen)
                 overlay = pad_overlay.Overlay(area) if area else None
             human_session(link, proc, run_dir, args.minutes, check_rooms, overlay)
-        end_wall = time.time() + args.minutes * 60
+        # A run lasts its minutes on the GAME clock, not the wall clock: the emulator
+        # runs a little under full speed (a "10 minute" run ended at 9.4 game minutes
+        # on 2026-12-12), so the wall clock only serves as a safety cap.
+        game_end_ms = start_ms + args.minutes * 60_000
+        game_now_ms = start_ms
+        end_wall = time.time() + args.minutes * 60 * 1.5
         turn = 0
         last_latency_ms = None
         last_ack = None
-        while not args.human and time.time() < end_wall and proc.poll() is None:
+        while not args.human and game_now_ms < game_end_ms and time.time() < end_wall and proc.poll() is None:
             if check_rooms():
                 break
             turn += 1
             link.send({"type": "want_frame"})
             header, payload = link.wait_for("frame")
+            game_now_ms = max(game_now_ms, header["frame_time_ms"])
             png, img = frame_to_png(header, payload, frame_scale)
             if args.save_frames:
                 img.save(os.path.join(run_dir, "frames", f"{turn:05d}_{header['frame_time_ms']}.png"))
@@ -405,6 +411,7 @@ def main():
 
             link.send({"type": "actions", "answer_id": turn, "actions": answer["actions"]})
             ack, _ = link.wait_for("ack")
+            game_now_ms = max(game_now_ms, ack["frame_time_ms"])
             last_ack = ack
             last_latency_ms = round(answer["latency_s"] * 1000)
             print(f"turn {turn}: seen {header['frame_time_ms']} ms, acted {ack['frame_time_ms']} ms "
@@ -416,11 +423,23 @@ def main():
             }) + "\n")
             log.flush()
         try:
+            # the last answer usually lands before the end: let the game play on
+            # (its actions still running) until the game clock reaches the end
+            while (not args.human and game_now_ms < game_end_ms and time.time() < end_wall
+                   and proc.poll() is None):
+                if check_rooms():
+                    break
+                link.send({"type": "want_frame"})
+                header, _ = link.wait_for("frame")
+                game_now_ms = max(game_now_ms, header["frame_time_ms"])
+                time.sleep(0.25)
             check_rooms()
         except (ConnectionError, OSError):
             pass  # the game is already closed; keep what was logged
         if progress:
             summary = progress.summary()
+            if not args.human:
+                summary["end_ms"] = game_now_ms
             with open(os.path.join(run_dir, "progress.json"), "w", encoding="utf-8") as f:
                 json.dump(summary, f, indent=2)
             print(f"points {summary['points']}, rooms {summary['progress']}/{summary['route_steps']}, "

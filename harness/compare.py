@@ -53,6 +53,11 @@ def load_run(run_dir):
         prog.on_message(m)
     ends = [m["frame_time_ms"] for m in scoring]
     ends += [t["ack"]["frame_time_ms"] for t in turns if "ack" in t]
+    prog_path = os.path.join(run_dir, "progress.json")
+    if os.path.exists(prog_path):  # end of the game clock, written since 2026-12-12
+        end_ms = json.load(open(prog_path, encoding="utf-8")).get("end_ms")
+        if end_ms:
+            ends.append(end_ms)
     frames_dir = os.path.join(run_dir, "frames")
     if cfg.get("human") and os.path.isdir(frames_dir):
         names = [int(f[:-4]) for f in os.listdir(frames_dir) if f[:-4].isdigit()]
