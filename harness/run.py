@@ -309,11 +309,9 @@ def main():
 
     goal = args.goal or (suite or {}).get("goal") or "Play the game and make as much progress as you can."
     import model as model_mod
-    snes = bool(suite and suite.get("pad") == "snes")
     player = None if args.human else Player(
         args.model, goal, keep_images=args.keep_images, max_tokens=args.max_tokens, reasoning=args.reasoning,
-        console="Super Nintendo" if snes else "Nintendo GameCube",
-        controller=model_mod.SNES_CONTROLLER if snes else model_mod.GAMECUBE_CONTROLLER)
+        console="Nintendo GameCube", controller=model_mod.GAMECUBE_CONTROLLER)
 
     prepare_user_dir(args.screen)
     if args.controls == "pc":
@@ -330,16 +328,9 @@ def main():
     if args.human:
         env["RTGB_HUMAN"] = "1"
         # (the controller picture is drawn by pad_overlay.py, not inside Dolphin)
-    use_bizhawk = bool(suite and suite.get("emulator") == "bizhawk")
     frame_scale = args.scale if args.scale is not None else float((suite or {}).get("frame_scale", 1.0))
-    if use_bizhawk:
-        import bizhawk
-        bizhawk.prepare_config()
-        bh_server = bizhawk.BizHawkLink.listen(args.port)
-        cmd = bizhawk.command(game, args.port)
-    else:
-        cmd = [args.dolphin, "-u", USER_DIR, "-b", "-e", game,
-               "--script", os.path.join(HERE, "dolphin_bridge.py")]
+    cmd = [args.dolphin, "-u", USER_DIR, "-b", "-e", game,
+           "--script", os.path.join(HERE, "dolphin_bridge.py")]
     print("starting:", " ".join(cmd))
     proc = subprocess.Popen(cmd, env=env)
     # laptop: in the background, no focus; middle: maximized and in front, for playing
@@ -348,17 +339,8 @@ def main():
 
     log = open(os.path.join(run_dir, "turns.jsonl"), "w", encoding="utf-8")
     try:
-        if use_bizhawk:
-            link = bizhawk.BizHawkLink(bh_server)
-            hello, _ = link.wait_for("hello", timeout_s=60)
-            rt = suite.get("room_tracker", {})
-            link.send({"type": "config", "frame_ms": suite.get("frame_ms", 1000 / 60.0988),
-                       "human": bool(args.human), "run_dir": run_dir.replace("\\", "/"),
-                       "counter_addr": int(rt["counter_addr"], 16) if rt.get("counter_addr") else None,
-                       "counter_size": rt.get("counter_size", 1)})
-        else:
-            link = Link(args.port)
-            hello, _ = link.wait_for("hello", timeout_s=30)
+        link = Link(args.port)
+        hello, _ = link.wait_for("hello", timeout_s=30)
         print(f"bridge connected at game time {hello['frame_time_ms']} ms")
         start_ms = hello["frame_time_ms"]
         if suite and suite.get("start_state"):
@@ -388,7 +370,7 @@ def main():
             if args.controls == "pc":
                 import pad_overlay
                 area = window.work_area(args.screen)
-                overlay = pad_overlay.Overlay(area, pad=(suite or {}).get("pad", "gamecube")) if area else None
+                overlay = pad_overlay.Overlay(area) if area else None
             human_session(link, proc, run_dir, args.minutes, check_rooms, overlay)
         end_wall = time.time() + args.minutes * 60
         turn = 0

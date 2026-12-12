@@ -183,86 +183,12 @@ def render(height, pressed=None, time_left_s=None, extra="Q / E  =  strafe (L + 
     return img.resize((int(W * height / H), int(height)), Image.LANCZOS)
 
 
-SNES_GREY = (200, 200, 206)
-SNES_DARK = (70, 70, 80)
-SNES_FACE = {"A": (206, 46, 52), "B": (236, 186, 40), "X": (40, 90, 200), "Y": (40, 150, 70)}
-SNES_KEYS = {"A": "L", "B": "K", "X": "I", "Y": "J", "L": "U", "R": "O", "Start": "Enter", "Select": "Q"}
-
-
-def render_snes(height, pressed=None, time_left_s=None):
-    """A Super Nintendo pad with the PC key on each button (same look as the GameCube one)."""
-    pressed = pressed or {}
-    s = SS * height / H
-    img = Image.new("RGB", (int(W * s), int(H * s)), BG)
-    d = ImageDraw.Draw(img)
-    on = lambda k: bool(pressed.get(k))
-    P = lambda x, y: (x * s, y * s)
-    box = lambda x1, y1, x2, y2: [x1 * s, y1 * s, x2 * s, y2 * s]
-    lit = lambda c, k: tuple(int(v + (255 - v) * 0.55) for v in c) if on(k) else c
-
-    def circle(x, y, r, fill, outline=None, width=0):
-        d.ellipse(box(x - r, y - r, x + r, y + r), fill=fill, outline=outline, width=int(width * s))
-
-    def text(x, y, t, size, fill=WHITE, outline=False):
-        d.text(P(x, y), t, font=_font(int(size * s)), fill=fill, anchor="mm",
-               stroke_width=int(3 * s) if outline else 0, stroke_fill=(10, 10, 14))
-
-    def key(x, y, t, size=22):
-        f = _font(int(size * s))
-        l, tp, r, b = d.textbbox(P(x, y), t, font=f, anchor="mm")
-        pad = 7 * s
-        d.rounded_rectangle([l - pad, tp - pad * 0.7, r + pad, b + pad * 0.7], radius=8 * s, fill=KEY_BG)
-        d.text(P(x, y), t, font=f, fill=KEY_FG, anchor="mm")
-
-    if time_left_s is not None:
-        m, sec = divmod(max(0, int(time_left_s)), 60)
-        text(W / 2, 26, f"TIME LEFT  {m}:{sec:02d}", 28, KEY_BG, outline=True)
-    for cx in (175, 465):
-        circle(cx, 255, 128, BORDER)
-    d.rectangle(box(175, 134, 465, 376), fill=BORDER)
-    for cx in (175, 465):
-        circle(cx, 255, 121, SNES_GREY)
-    d.rectangle(box(175, 141, 465, 369), fill=SNES_GREY)
-    # shoulders on top of the body edge
-    for name, x1, x2 in (("L", 90, 250), ("R", 390, 550)):
-        d.rounded_rectangle(box(x1 - 6, 84, x2 + 6, 150), radius=26 * s, fill=BORDER)
-        d.rounded_rectangle(box(x1, 90, x2, 144), radius=22 * s, fill=lit(SNES_DARK, name))
-        text((x1 + x2) / 2, 108, name, 22, WHITE)
-        key((x1 + x2) / 2, 62, SNES_KEYS[name])
-    # D-pad on W/A/S/D
-    cx, cy, arm, half = 175, 255, 48, 17
-    d.rounded_rectangle(box(cx - half, cy - arm, cx + half, cy + arm), radius=4 * s, fill=SNES_DARK)
-    d.rounded_rectangle(box(cx - arm, cy - half, cx + arm, cy + half), radius=4 * s, fill=SNES_DARK)
-    for k, (dx, dy), lbl in (("Up", (0, -1), "W"), ("Down", (0, 1), "S"), ("Left", (-1, 0), "A"), ("Right", (1, 0), "D")):
-        if on(k):
-            circle(cx + dx * 31, cy + dy * 31, 11, GLOW)
-        key(cx + dx * 78, cy + dy * 78, lbl, 20)
-    # Select / Start
-    for name, x in (("Select", 285), ("Start", 355)):
-        d.rounded_rectangle(box(x - 26, 300, x + 26, 314), radius=7 * s, fill=lit(SNES_DARK, name))
-        text(x, 284, name.upper(), 13, (90, 90, 100))
-        key(x, 340, SNES_KEYS[name], 18)
-    # face buttons in the SNES diamond: X top, A right, B bottom, Y left
-    fx, fy = 465, 255
-    for name, (dx, dy) in (("X", (0, -52)), ("A", (52, 0)), ("B", (0, 52)), ("Y", (-52, 0))):
-        x, y = fx + dx, fy + dy
-        if on(name):
-            circle(x, y, 33, None, GLOW, 5)
-        circle(x, y, 26, lit(SNES_FACE[name], name), BODY_EDGE, 2)
-        text(x, y, name, 22, WHITE)
-    key(fx, fy - 96, SNES_KEYS["X"], 18)
-    key(fx + 96, fy, SNES_KEYS["A"], 18)
-    key(fx, fy + 96, SNES_KEYS["B"], 18)
-    key(fx - 96, fy, SNES_KEYS["Y"], 18)
-    return img.resize((int(W * height / H), int(height)), Image.LANCZOS)
-
-
 class Overlay:
     """Click-through, never-focused window drawing the controller. Call
     update(pressed, time_left_s) from any thread."""
 
-    def __init__(self, area, height_frac=0.36, margin=16, pad="gamecube"):
-        self.render = render_snes if pad == "snes" else render
+    def __init__(self, area, height_frac=0.36, margin=16):
+        self.render = render
         x, y, w, h = area
         self.height = int(h * height_frac)
         self.width = int(self.height * W / H)

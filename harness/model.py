@@ -47,11 +47,6 @@ GAMECUBE_CONTROLLER = """Controller: buttons A, B, X, Y, Z, Start, Up, Down, Lef
 Sticks: MAIN (movement) and C (camera), x and y from -1.0 to 1.0
 (x: -1 left, +1 right; y: -1 down, +1 up). A stick returns to centre at "to"."""
 
-SNES_CONTROLLER = """Controller (Super Nintendo): buttons A, B, X, Y, L, R, Start, Select,
-Up, Down, Left, Right (D-pad). There are no analog sticks; a "MAIN" stick action
-is turned into the D-pad (x: -1 left, +1 right; y: -1 down, +1 up)."""
-
-
 def load_env(path):
     if not os.path.exists(path):
         return
