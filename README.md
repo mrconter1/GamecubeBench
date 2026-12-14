@@ -208,6 +208,12 @@ screenshot each second and a save state every 30 seconds. PC controls
 letter keys, A is J, W/S/A/D the main stick, Q/E strafe, Enter Start,
 T/F/G/H the D-pad, 1-4 the C-stick (see `harness/controls/pc_gcpad.ini`).
 
+`--screen` chooses where the Dolphin window goes (Windows only). The default,
+`laptop`, puts it on a laptop's built-in display, in the background and
+without taking focus; `--screen middle` puts it on the primary monitor,
+maximized and in front, which is the one to use when playing yourself. If
+the chosen display is not found, the window stays where Dolphin opens it.
+
 ### Smoke test without a commercial game
 
 The free homebrew 240p Test Suite (GameCube build) is enough to check frames,

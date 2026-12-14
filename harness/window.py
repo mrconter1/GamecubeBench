@@ -1,4 +1,5 @@
-"""Put the Dolphin window on the laptop's own screen without stealing focus.
+"""Put the Dolphin window on a chosen screen: a laptop's built-in display
+(without stealing focus) or the primary monitor.
 
 The laptop panel is the monitor whose connection is "internal"
 (WmiMonitorConnectionParams.VideoOutputTechnology = 0x80000000), matched to
@@ -14,7 +15,7 @@ from ctypes import wintypes
 user32 = ctypes.windll.user32
 INTERNAL = 0x80000000
 
-# Work in physical pixels: the laptop panel runs at 150 % scaling, and a
+# Work in physical pixels: a laptop panel often runs at 150 % scaling, and a
 # DPI-unaware process gets scaled-down coordinates that put Dolphin's
 # (DPI-aware) window at the wrong size.
 try:

@@ -63,7 +63,7 @@ def prepare_user_dir(screen="laptop"):
         shutil.copy(os.path.join(HERE, "gamesettings", f), os.path.join(gs, f))
     # Don't let Dolphin's error pop-ups ("Invalid read from ...") stop a game mid-run.
     set_ini(ini, "Interface", "UsePanicHandlers", "False")
-    # Start silent (Rasmus, 2026-12-08): volume 0. Raise it here to hear the game.
+    # Start silent (decided 2026-12-08): volume 0. Raise it here to hear the game.
     for key, value in (("Backend", "Cubeb"), ("Volume", "0"), ("DSPThread", "True")):
         set_ini(ini, "DSP", key, value)
     area = window.work_area(screen)  # render window opens filling that screen
@@ -258,7 +258,7 @@ def main():
     ap.add_argument("--human", action="store_true",
                     help="a person plays; nothing is sent to a model, everything is recorded")
     ap.add_argument("--screen", choices=["laptop", "middle"], default="laptop",
-                    help="laptop: the laptop's own panel; middle: the primary monitor, maximized")
+                    help="where the Dolphin window goes (Windows only). laptop: the built-in display of a laptop, in the background without taking focus; middle: the primary monitor, maximized and in front. If that display is not found the window stays where it opens")
     ap.add_argument("--controls", choices=["pc", "keep"], default="keep",
                     help="pc: keyboard + mouse on GameCube port 1 (harness/controls/pc_gcpad.ini)")
     args = ap.parse_args()
