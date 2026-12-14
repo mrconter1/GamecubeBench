@@ -11,7 +11,7 @@
   "goal": "You are a skater in Tony Hawk's Pro Skater 4, career mode. Talk to the people with arrows over their heads to get goals, complete as many goals as you can and earn Pro Points. The game's prompts name GameCube buttons.",
   "start_state": "runs/dev/states/thps4_start.sav",
   "room_tracker": {
-    "comment": "counter_addr: goals completed / Pro Points (u32), 0 -> 1 when the first goal was completed in Rasmus's run 20261209-100738 (save screen: 1/190 goals done). Cash is at 0x809C1B64 but also rises from cash pickups, so it is not used.",
+    "comment": "counter_addr: goals completed / Pro Points (u32), 0 -> 1 when the first goal was completed in the author's human run 20261209-100738 (save screen: 1/190 goals done). Cash is at 0x809C1B64 but also rises from cash pickups, so it is not used.",
     "counter_addr": "0x809C1B5C"
   },
   "counter": {

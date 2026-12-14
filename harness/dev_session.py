@@ -34,7 +34,8 @@ def main():
     ap.add_argument("--out", default=os.path.join(ROOT, "runs", "dev"))
     ap.add_argument("--human", action="store_true", help="a person plays; the bridge never touches the pad")
     ap.add_argument("--controls", choices=["pc", "keep"], default="keep")
-    ap.add_argument("--screen", choices=["laptop", "middle"], default="laptop")
+    ap.add_argument("--screen", choices=["laptop", "middle"], default="laptop",
+                    help="where the Dolphin window goes (Windows only). laptop: the built-in display of a laptop, in the background without taking focus; middle: the primary monitor, maximized and in front. If that display is not found the window stays where it opens")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
 

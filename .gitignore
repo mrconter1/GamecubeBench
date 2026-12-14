@@ -9,4 +9,5 @@ __pycache__/
 emulator/user/
 emulator/user-*/
 runs/batch-*.log
+*.log
 emulator/bizhawk/

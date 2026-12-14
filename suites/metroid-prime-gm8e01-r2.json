@@ -17,7 +17,7 @@
     "object_list_ptr": "0x8045BA18",
     "object_list_comment": "g_StateManager+0x810 -> CObjectList (all objects): 1024 entries of 8 bytes from +4, entity* first. Entity +0x0C editor id, byte +0x30 bit 0x80 = active."
   },
-  "events_comment": "In-room progress, each counted once. Found 2026-12-08 from logged object changes in Rasmus's run 20261208-122941 and GPT-6.2 Astra's run: same objects and order in both (4 nodes; switches online after the scan; 6 switches shot; second barrier objects off).",
+  "events_comment": "In-room progress, each counted once. Found 2026-12-08 from logged object changes in the author's human run 20261208-122941 and GPT-6.2 Astra's run: same objects and order in both (4 nodes; switches online after the scan; 6 switches shot; second barrier objects off).",
   "events": [
     {
       "name": "Hangar barrier node 1 shot",
