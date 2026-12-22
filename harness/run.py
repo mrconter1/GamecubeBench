@@ -243,7 +243,8 @@ def main():
     ap.add_argument("--model", default="google/gemini-3.8-flash")
     ap.add_argument("--goal", default=None, help="defaults to the suite's goal")
     ap.add_argument("--minutes", type=float, default=10.0)
-    ap.add_argument("--keep-images", type=int, default=4, help="screenshots kept in context")
+    ap.add_argument("--keep-images", type=int, default=0,
+                    help="screenshots kept in context (0: all of them)")
     ap.add_argument("--scale", type=float, default=None,
                     help="resize frames before sending (default: the suite's frame_scale, else 1)")
     ap.add_argument("--reasoning", choices=["minimal", "low", "medium", "high"], default=None)
@@ -399,7 +400,11 @@ def main():
                 info["your_last_answer_arrived_at_ms"] = last_ack.get("frame_time_ms")
                 if last_ack.get("dropped_past"):
                     info["actions_dropped_as_past"] = last_ack["dropped_past"]
-            answer = player.act(png, json.dumps(info))
+            # WebP, about a ninth of the PNG: every request carries all screenshots so
+            # far, and 100+ PNGs would pass the 32 MB request limit
+            shot = io.BytesIO()
+            img.save(shot, "WEBP", quality=85)
+            answer = player.act(shot.getvalue(), json.dumps(info))
 
             if "error" in answer:
                 print(f"turn {turn}: model error: {answer['error'][:200]}")

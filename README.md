@@ -95,8 +95,10 @@ recomputed from the repository alone.
 7. **Buttons stay held until released.** That is how a real controller and a
    human thumb work.
 
-Memory lives in the model's own context (earlier turns are kept in the
-conversation). Sound and a decision-rate cap are left out for now.
+Memory lives in the model's own context: every earlier turn is kept in the
+conversation, screenshots included. This is the rule since 2026-12-22; before
+that only the newest 4 to 7 screenshots were kept. Sound and a decision-rate
+cap are left out for now.
 
 ## What the model sees and says
 

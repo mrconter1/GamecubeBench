@@ -59,7 +59,7 @@ def load_env(path):
 
 
 class Player:
-    def __init__(self, model, goal, keep_images=4, max_tokens=800, reasoning=None,
+    def __init__(self, model, goal, keep_images=0, max_tokens=800, reasoning=None,
                  console="Nintendo GameCube", controller=GAMECUBE_CONTROLLER):
         self.model = model
         self.keep_images = keep_images
@@ -73,7 +73,10 @@ class Player:
         self.messages = [{"role": "system", "content": prompt}]
 
     def _trim_images(self):
-        """Memory lives in the context, but only the newest frames keep their pixels.
+        """keep_images 0 (the default since 2026-12-22): nothing is ever removed, the
+        model keeps every screenshot and every answer of the run.
+
+        Otherwise only the newest frames keep their pixels.
 
         Trimming in batches keeps the prompt cache working: OpenRouter/OpenAI only
         reuse a cached prompt when the new prompt extends the old one unchanged, and
@@ -81,6 +84,8 @@ class Player:
         hits in run 20261212-123515). So screenshots pile up to 2*keep_images - 1
         and are then cut back to keep_images in one go; between cuts every prompt
         extends the previous one."""
+        if not self.keep_images:
+            return
         with_img = [m for m in self.messages if m["role"] == "user" and isinstance(m["content"], list)
                     and any(p.get("type") == "image_url" for p in m["content"])]
         if len(with_img) <= max(1, 2 * self.keep_images - 1):
@@ -97,14 +102,17 @@ class Player:
                 m["content"] = [p for p in m["content"] if p.get("type") != "image_url"]
                 m["content"].append({"type": "text", "text": "[older screenshot removed]"})
 
-    def act(self, png_bytes, info_text):
-        img = "data:image/png;base64," + base64.b64encode(png_bytes).decode("ascii")
+    def act(self, image_bytes, info_text, mime="image/webp"):
+        img = f"data:{mime};base64," + base64.b64encode(image_bytes).decode("ascii")
         self.messages.append({"role": "user", "content": [
             {"type": "text", "text": info_text},
             {"type": "image_url", "image_url": {"url": img}},
         ]})
         self._trim_images()
         body = {"model": self.model, "messages": self.messages, "max_tokens": self.max_tokens}
+        if self.model.startswith("anthropic/"):
+            # Claude only caches when asked; OpenAI and Gemini do it by themselves.
+            body["cache_control"] = {"type": "ephemeral"}
         if self.reasoning:
             body["reasoning"] = {"effort": self.reasoning}
         req = urllib.request.Request(

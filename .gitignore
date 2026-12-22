@@ -8,6 +8,4 @@ __pycache__/
 *.pyc
 emulator/user/
 emulator/user-*/
-runs/batch-*.log
 *.log
-emulator/bizhawk/
