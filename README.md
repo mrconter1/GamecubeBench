@@ -17,21 +17,40 @@ must supply your own legally obtained copy.
 
 ## Results so far
 
-Measured 2026-12-08 to 2026-12-12. One 10-minute run per row, so these are
-single samples, not averages. Models were called through OpenRouter; cost is
-the cost OpenRouter reported for the run. The human rows are the author
-playing on a keyboard from the same start position.
+> **Disclaimer: these results are preliminary.** They show what has been
+> measured so far and are not a ranking of the models.
+>
+> - **One run per model and game.** Scores vary between runs, and how much has
+>   not been measured yet.
+> - **The runs did not all use the same memory rule.** The Claude Opus 5.6 runs
+>   (2026-12-22) kept every screenshot in context. All earlier runs kept only
+>   the newest 4 to 7.
+> - **Reasoning settings differ.** Runs marked "medium" asked for medium
+>   reasoning effort; the others used the provider's default.
+> - **The human is one person**, the author, playing once per game on a keyboard.
+>   Part of the human score in Spider-Man 2 and Tony Hawk's Pro Skater 4 was
+>   filled in afterwards from the save states and screenshots of the run.
+> - **Not every model has played every game.**
+
+![Points after 10 minutes per game, human and AI models](results/points.png)
+
+![Metroid Prime: points over game time for the human, Claude Opus 5.6 and GPT-6.3 Astra](results/metroid-timeline.png)
+
+Measured 2026-12-08 to 2026-12-22, 10 minutes per run, every run from the same
+start position in its game. Models were called through OpenRouter, and cost is
+what OpenRouter reported for the run. Runs that were stopped early are left out.
 
 Points are progress steps (see [Scoring](#scoring)). The scoring rules were
-refined during these days, so every run below was re-scored from its raw log
-with the suites as they are in this repository (the same loading code as
-`harness/compare.py`).
+refined along the way, so every run was re-scored from its raw log with the
+suites as they are in this repository. The scores, with the time of every
+point, are in [`results/results.json`](results/results.json).
 
 **Metroid Prime** (start: the docking hangar outside the frigate)
 
 | Player | Points | Furthest | Answers | Cost |
 | --- | --- | --- | --- | --- |
 | Human | 26 | Reactor Core, 14 rooms on | - | - |
+| anthropic/claude-opus-5.6 (medium reasoning) | 12 | first room, both barriers down | 122 | $1.82 |
 | openai/gpt-6.2-astra | 12 | first room, both barriers down | 136 | $13.40 |
 | openai/gpt-6.3-astra (medium reasoning) | 12 | first room, both barriers down | 94 | $2.51 |
 | google/gemini-4-neon | 9 | first room | 40 | $1.67 |
@@ -45,13 +64,19 @@ with the suites as they are in this repository (the same loading code as
 | Player | Points | Furthest | Answers | Cost |
 | --- | --- | --- | --- | --- |
 | Human | 41 | mission 3 | - | - |
-| google/gemini-4-neon | 2 | first mission: told to get into the car | 55 | $2.08 |
-| openai/gpt-6.2-astra | 2 | first mission: told to drive to the Kwik-E-Mart | 135 | $13.18 |
-| openai/gpt-6.3-astra (medium reasoning) | 2 | first mission: told to drive to the Kwik-E-Mart | 98 | $2.62 |
+| anthropic/claude-opus-5.6 (medium reasoning) | 3 | first mission: told to drive to the Kwik-E-Mart | 148 | $2.42 |
+| google/gemini-4-neon | 2 | first mission: told to drive to the Kwik-E-Mart | 55 | $2.08 |
+| openai/gpt-6.2-astra | 2 | first mission: reached the Kwik-E-Mart | 135 | $13.18 |
+| openai/gpt-6.3-astra (medium reasoning) | 2 | first mission: reached the Kwik-E-Mart | 98 | $2.62 |
 | google/gemini-3.8-flash | 0 | first mission | 49 | $0.50 |
 | anthropic/claude-haiku-5.5 | 0 | first mission | 228 | $0.55 |
 | openai/gpt-5.6-luna | 0 | first mission | 112 | $0.29 |
 | openai/gpt-5.6-terra | 0 | first mission | 125 | $2.95 |
+
+Points and distance can disagree here, because a point is given for each new
+instruction that shows on screen and some players skip past one. Claude Opus 5.6
+has one point more than the two GPT Astra models, but they got further in the
+mission.
 
 **Spider-Man 2** (start: a rooftop in New York)
 
@@ -72,7 +97,7 @@ What these runs show: in ten minutes no model left the first room of Metroid
 Prime or finished the first mission of The Simpsons: Hit & Run, while a human
 on a keyboard got 14 rooms and 3 missions further. The one model that reached
 a new stage anywhere was gpt-6.2-astra, with Chapter 2 of Spider-Man 2. The
-raw run logs (`runs/`) are not committed, so these numbers cannot be
+raw run logs (`runs/`) are not committed, so the scores themselves cannot be
 recomputed from the repository alone.
 
 ## The rules
@@ -159,6 +184,8 @@ Points are comparable within one game, not across games.
 | `harness/batch.py` | Runs a list of models, a limited number of games at a time |
 | `harness/live.py`, `report.py`, `compare.py` | Live page, per-run report, comparison chart |
 | `harness/dev_session.py`, `devctl.py` | Developer session for building a suite: save states, memory reads. Never part of a benchmark run |
+| `harness/charts.py` | Collects finished runs into `results/results.json` and draws the charts above (needs matplotlib) |
+| `results/` | The published scores and charts |
 | `suites/` | One JSON file per game: goal, route, memory addresses for scoring, start state |
 | `setup.ps1` | Downloads the Dolphin scripting build into `emulator/dolphin` |
 | `games/` | Your own game images (`.iso`, `.rvz`, `.gcm`, `.dol`); not committed |
